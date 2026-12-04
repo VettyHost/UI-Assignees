@@ -38,7 +38,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .sr svg{position:absolute;right:6px;top:6px}
 .fsel{height:26px;width:186px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--mut);font-size:9.5px;padding:0 6px}
 .bsearch{height:26px;width:52px;background:var(--blue);color:#fff;border:0;border-radius:3px;font-size:9.5px;font-weight:700;cursor:pointer}
-.bnew{margin-left:auto;margin-top:18px;height:22px;padding:0 14px;background:var(--blue);color:#fff;border:0;border-radius:11px;font-size:9.5px;font-weight:700;cursor:pointer}
+.bjr{background:var(--fill)!important;color:var(--blue)!important}
+.bnew{height:22px;padding:0 14px;background:var(--blue);color:#fff;border:0;border-radius:11px;font-size:9.5px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -54,7 +55,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
         <div class="sr"><input id="q" placeholder="Search Name"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9EA8B9" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
         <select id="fr" class="fsel" aria-label="Filter by Role"><option value="">Filter by Role</option></select>
         <button class="bsearch" id="bs">Search</button>
-        <button class="bnew">New User</button>
+        <span style="margin-left:auto;margin-top:18px;display:flex;gap:8px"><button class="bnew bjr" id="bjr">Job Roles</button><button class="bnew" id="bnu">New User</button></span>
       </div>
 
 <style>
@@ -85,9 +86,9 @@ tr.off td{color:var(--ter);background:#FBFBFC}
 </style>
       <div class="gw"><table><thead><tr>
         <th><input type="checkbox" class="cb" aria-label="Select all"><span class="ic">i</span></th>
-        <th>Sr No</th><th>User</th><th>Reports To</th><th>Takes Over Work</th><th>New Candidates Go To</th>
+        <th>Sr No</th><th>User</th><th>Job Role</th><th>Reports To</th><th>Takes Over Work</th><th>New Candidates Go To</th>
         <th>Allowed Actions</th><th>Locations</th><th>Departments</th><th>Allowed Notifications</th><th>Email</th>
-        <th>Role</th><th>Last Login</th><th>Log Activity</th><th>Default User</th><th>Status</th><th>Delete</th>
+        <th title="A named set of Allowed Actions">Role (Permissions)</th><th>Date Added</th><th>Last Login</th><th>Log Activity</th><th>Default User</th><th>Status</th><th>Delete</th>
       </tr></thead><tbody id="ub"></tbody></table></div>
       <div class="pager"><span id="pg"></span><button aria-label="Previous">&lt;</button><button aria-label="Next">&gt;</button></div>
     </div>
@@ -144,21 +145,64 @@ textarea.e{border-color:var(--err)}
   <div class="mh"><h2 id="lt"></h2><button class="x" data-x aria-label="Close">&times;</button></div>
   <p style="color:var(--mut);margin:4px 0 12px">Append-only. Earlier entries are never edited.</p><ul id="lgl"></ul>
 </div></div>
+<style>
+.fm h6{font-size:14px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink)}
+.fm h6:first-child{margin-top:4px;padding-top:0;border-top:0}
+.fm h6 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.fl{display:flex;flex-direction:column;gap:5px;color:var(--mut);font-size:12px;font-weight:500;letter-spacing:.5px}
+.fl input,.fl select{height:34px;border:1px solid var(--line);border-radius:3px;background:var(--panel);padding:0 10px;font-size:13px;color:var(--ink);letter-spacing:0;font-weight:400}
+.fl select:disabled{background:#E9ECEF;color:var(--ter)}
+.fl.e input,.fl.e select{border-color:var(--err)}
+.ferr{color:var(--err);font-size:11.5px;font-weight:400;letter-spacing:0}
+.hint{font-size:11.5px;color:var(--mut);font-weight:400;letter-spacing:0}
+.ckl{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--ink);font-weight:400;letter-spacing:0}
+.ckl label{display:flex;align-items:center;gap:6px;font-size:13px}
+.ckl input{width:15px;height:15px;accent-color:#33D44C;margin:0}
+.chain{margin-top:10px;background:#fff;border:1px dashed var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--mut)}
+.chain b{color:var(--ink)}
+.lnk2{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-size:11.5px;text-align:left}
+.jt{width:100%;border-collapse:collapse}.jt td,.jt th{font-size:12px;height:36px}
+.jt input,.jt select{height:30px;border:1px solid var(--line);border-radius:3px;padding:0 8px;font-size:12px;background:#fff}
+@media(max-width:700px){.fg{grid-template-columns:1fr}}
+</style>
+<div id="nuv" class="ov" hidden><div class="mod fm" style="width:min(760px,100%)" role="dialog" aria-modal="true" aria-labelledby="nut">
+  <div class="mh"><h2 id="nut">New User</h2><button class="x" data-x aria-label="Close">&times;</button></div>
+  <div id="nub" style="margin-top:8px"></div>
+  <div class="ft" style="align-items:center"><label class="ckl" style="font-size:13px"><input type="checkbox" id="nuinv" checked> Send login invite email</label>
+   <span style="display:flex;gap:10px"><button class="btn bc" data-x>Cancel</button><button class="btn bp" id="nusave">Add User</button></span></div>
+</div></div>
+<div id="jrv" class="ov" hidden><div class="mod" style="width:min(720px,100%)" role="dialog" aria-modal="true" aria-labelledby="jrt">
+  <div class="mh"><h2 id="jrt">Job Roles</h2><button class="x" data-x aria-label="Close">&times;</button></div>
+  <p style="color:var(--mut);margin:4px 0 12px">Job titles at this client and which title each one reports into. They decide who a user can report to. They don't grant any permissions.</p>
+  <div class="gw" style="border:1px solid var(--line);max-height:360px"><table class="jt"><thead><tr><th>Job Role</th><th>Reports Into</th><th style="text-align:right">Users</th><th>Delete</th></tr></thead><tbody id="jrb"></tbody></table></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px" class="fm">
+   <label class="fl" style="flex:1 1 200px">NEW JOB ROLE<input id="jrn" placeholder="e.g. HR Associate"></label>
+   <label class="fl" style="flex:1 1 200px">REPORTS INTO<select id="jrp"></select></label>
+   <button class="btn bp" id="jradd" style="height:34px">Add</button></div>
+  <div id="jre" class="ferr" style="margin-top:6px"></div>
+  <div class="ft"><span></span><button class="btn bc" data-x>Close</button></div>
+</div></div>
 <div id="toast" class="toast" hidden role="status"></div>
 
 <script>
 {
 const ACTS=['Add Candidate','Approve Charges','Adverse Action','Manage Users'];
 const DEPTS=['Talent Acquisition','Operations','Corporate'];
+const jobs=[{id:'j1',name:'HR Head',parent:null},{id:'j2',name:'HR Manager',parent:'j1'},{id:'j3',name:'HR Executive',parent:'j2'},
+ {id:'j4',name:'Talent Acquisition Lead',parent:'j1'},{id:'j5',name:'Recruiter',parent:'j4'}];
+const ROLES={'Super Admin':ACTS,'Client Admin':ACTS,'Ops Lead':['Add Candidate','Approve Charges','Adverse Action'],'Recruiter Plus':['Add Candidate','Approve Charges'],'Hiring Manager':['Add Candidate'],'Recruiter':['Add Candidate'],'View Only':[]};
+const LOCS=['New Corporate','New Pune','New Delhi'];
+const mku=(id,name,job,role,mgr,depts,added,o)=>Object.assign({id,name,email:name.toLowerCase().replace(' ','.')+'@example.com',job,role,acts:ROLES[role].slice(),depts,locs:'New Pune',notif:'',mgr,backup:'',newTo:'',def:false,active:true,last:'',added,done:0},o||{});
 const users=[
- {id:'u1',name:'Morgan Smith',email:'morgan.smith@example.com',role:'Super Admin',acts:ACTS.slice(),depts:DEPTS.slice(),locs:'New Corporate, New Pune',notif:'Fill and Sign Onboarding',mgr:null,backup:'',newTo:'',def:false,active:true,last:'12/03/2026',done:210},
- {id:'u2',name:'Riley Green',email:'riley.green@example.com',role:'Ops Lead',acts:['Add Candidate','Approve Charges','Adverse Action'],depts:DEPTS.slice(),locs:'New Corporate, New Pune',notif:'',mgr:'u1',backup:'',newTo:'',def:true,active:true,last:'12/04/2026',done:95},
- {id:'u3',name:'Sam Taylor',email:'sam.taylor@example.com',role:'Client Admin',acts:ACTS.slice(),depts:['Talent Acquisition','Operations'],locs:'New Pune',notif:'Fill and Sign Onboarding',mgr:'u1',backup:'',newTo:'',def:false,active:true,last:'12/02/2026',done:88},
- {id:'u4',name:'John Doe',email:'john.doe@example.com',role:'Recruiter Plus',acts:['Add Candidate','Approve Charges'],depts:['Talent Acquisition','Operations'],locs:'New Pune',notif:'',mgr:'u3',backup:'u5',newTo:'',def:false,active:true,last:'11/28/2026',done:128},
- {id:'u5',name:'Jane Doe',email:'jane.doe@example.com',role:'Hiring Manager',acts:['Add Candidate'],depts:['Talent Acquisition','Operations'],locs:'New Pune',notif:'',mgr:'u3',backup:'',newTo:'',def:false,active:true,last:'12/01/2026',done:64},
- {id:'u6',name:'Chris Lee',email:'chris.lee@example.com',role:'Recruiter',acts:['Add Candidate'],depts:['Talent Acquisition'],locs:'New Pune',notif:'',mgr:'u4',backup:'',newTo:'',def:false,active:true,last:'11/30/2026',done:41},
- {id:'u7',name:'Alex Brown',email:'alex.brown@example.com',role:'View Only',acts:[],depts:['Talent Acquisition'],locs:'New Pune',notif:'',mgr:'u5',backup:'',newTo:'',def:false,active:true,last:'',done:0},
- {id:'u8',name:'Test User',email:'test.user@example.com',role:'Recruiter',acts:['Add Candidate'],depts:['Corporate'],locs:'New Corporate',notif:'',mgr:'u1',backup:'',newTo:'',def:false,active:false,last:'10/14/2026',done:17}];
+ mku('u1','Morgan Smith','j1','Super Admin',null,DEPTS.slice(),'03/12/2016',{locs:'New Corporate, New Pune',notif:'Fill and Sign Onboarding',last:'12/03/2026',done:210}),
+ mku('u3','Sam Taylor','j2','Super Admin','u1',['Talent Acquisition','Operations'],'11/02/2025',{last:'12/02/2026',done:88}),
+ mku('u2','Riley Green','j3','Super Admin','u3',DEPTS.slice(),'06/15/2016',{def:true,locs:'New Corporate, New Pune',last:'12/04/2026',done:95}),
+ mku('u5','Jane Doe','j3','Hiring Manager','u3',['Talent Acquisition','Operations'],'02/20/2024',{last:'12/01/2026',done:64}),
+ mku('u4','John Doe','j4','Recruiter Plus','u1',['Talent Acquisition','Operations'],'08/05/2021',{backup:'u5',last:'11/28/2026',done:128}),
+ mku('u6','Chris Lee','j5','Recruiter','u4',['Talent Acquisition'],'01/10/2023',{last:'11/30/2026',done:41}),
+ mku('u7','Alex Brown','j5','View Only','u4',['Talent Acquisition'],'09/01/2026'),
+ mku('u8','Test User','j5','Recruiter','u4',['Corporate'],'04/04/2022',{active:false,locs:'New Corporate',last:'10/14/2026',done:17})];
 users.forEach((u,i)=>u.sr=i+1);
 const ST={pending:{t:'Pending Candidate',c:'#BDC3CD',need:'Add Candidate',a:'Resend invite'},prog:{t:'In Progress',c:'#1F6EFE',need:null,a:'Monitor'},
  appr:{t:'Approval Needed',c:'#9013FE',need:'Approve Charges',a:'Approve add-on charges'},adv:{t:'Pre-Adverse',c:'#FF9E55',need:'Adverse Action',a:'Adverse action decision'}};
@@ -179,6 +223,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const U=id=>users.find(u=>u.id===id);
 const nm=id=>id?U(id).name:'–';
+const J=id=>jobs.find(j=>j.id===id);
+function jobAnc(jid){const o=[];let p=J(jid)&&J(jid).parent,g=0;while(p&&g++<30){o.push(p);p=J(p).parent}return o}
+const okMgr=(u,m)=>!!m&&U(m).active&&m!==u.id&&!under(m,u.id)&&jobAnc(u.job).includes(U(m).job);
+const isTopJob=jid=>!J(jid).parent;
+function jobOrder(){const out=[];const w=(p,d)=>jobs.filter(j=>j.parent===p).forEach(j=>{out.push([j,d]);w(j.id,d+1)});w(null,0);return out}
 const openOf=id=>items.filter(i=>i.owner===id).length+(extra[id]||0);
 
 /* ===== rules engine (Allowed Actions, never role names) ===== */
@@ -199,9 +248,9 @@ function resolveOwner(id){
  const d=users.find(x=>x.def&&live(x.id));
  if(d)return{id:d.id,s:'Default User',why:`${u.name} is top of the tree with no one named, so it goes to the Default User`};
  const reps=reportsOf(id).filter(r=>live(r.id));
- if(reps.length){const score=r=>u.acts.filter(a=>r.acts.includes(a)).length;
-  const best=reps.slice().sort((a,b)=>score(b)-score(a)||a.sr-b.sr)[0];
-  return{id:best.id,s:'closest match',why:`top of the tree, no one named and no Default User, so it goes to the direct report with the most of ${u.name}'s Allowed Actions (${score(best)} of ${u.acts.length})`}}
+ if(reps.length){const lv=r=>jobAnc(r.job).length;
+  const best=reps.slice().sort((a,b)=>lv(a)-lv(b)||a.sr-b.sr)[0];
+  return{id:best.id,s:'highest job role',why:`top of the tree, no one named and no Default User, so it goes to the direct report with the highest job role (${J(best.job).name}); a tie goes to whoever was added first`}}
  return{id:'',why:'no successor, Default User or direct report – Vetty Support must pick someone'};
 }
 function deptHome(it,o){
@@ -220,10 +269,8 @@ function check(it,o){
 function autoPlan(){
  const u=U(target);plan={mgr:{},owner:'',why:'',newOwner:'',newWhy:'',reason:'',auto:true};
  const o=resolveOwner(target);plan.owner=o.id;plan.why=o.why;
- const top=!u.mgr||!nearestMgr(target);
- if(top&&o.id)plan.mgr[o.id]=null;
  const nm_=nearestMgr(target);
- reportsOf(target).forEach(r=>{if(r.id!==o.id)plan.mgr[r.id]=nm_||o.id});
+ reportsOf(target).forEach(r=>{plan.mgr[r.id]=nm_||''});
  mine().forEach(i=>i.pick=deptHome(i,o.id));
  if(u.newTo&&live(u.newTo)){plan.newOwner=u.newTo;plan.newWhy=`named in ${u.name}'s New Candidates Go To column`}
  else{plan.newOwner=o.id;plan.newWhy='same person who takes over the work'}
@@ -248,16 +295,18 @@ function renderUsers(){
   const kids=users.some(k=>k.mgr===u.id);
   let rep='–',bk='–',nw='–';
   if(u.active){
-   rep=u.mgr?sel(u,'mgr','No one (top of tree)',c=>under(c,u.id)):sel(u,'mgr','No one (top of tree)',c=>under(c,u.id));
+   if(isTopJob(u.job))rep='<span style="color:var(--ter)">– (top job role)</span>';
+   else{const bad=!okMgr(u,u.mgr);rep=sel(u,'mgr','Select manager*',c=>!okMgr(u,c)).replace('class="cs"','class="cs'+(bad?' need':'')+'"')+(bad?`<span class="why r">No manager – needs ${esc(J(J(u.job).parent).name)} or above</span>`:'')}
    const t0=target,p0=plan;target=u.id;plan=null;const o=resolveOwner(u.id);target=t0;plan=p0;
    bk=sel(u,'backup','Auto')+`<span class="why ${o.id?'':'r'}" title="${esc(o.why)}">${o.id?'→ '+esc(nm(o.id))+' ('+esc(o.s)+')':'&#9888; No one – Vetty Support picks'}</span>`;
    nw=sel(u,'newTo','Same person');
   }
   return `<tr class="${u.active?'':'off'}"><td><input type="checkbox" class="cb" aria-label="Select ${esc(u.name)}"></td><td>${u.sr}</td>
   <td><div class="tn" style="padding-left:${d*14}px">${d?'<span class="elb"></span>':''}<button class="car ${kids?'':'none'}" data-c="${u.id}" aria-label="Show or hide team">${col.has(u.id)?'&#9654;':'&#9660;'}</button>${esc(u.name)}</div></td>
+  <td>${u.active?`<select class="cs" data-f="job" data-u="${u.id}" aria-label="Job Role for ${esc(u.name)}">${jobOrder().map(([j,dd])=>`<option value="${j.id}" ${u.job===j.id?'selected':''}>${'\u00a0\u00a0'.repeat(dd)}${esc(j.name)}</option>`).join('')}</select>`:esc(J(u.job).name)}</td>
   <td>${rep}</td><td>${bk}</td><td>${nw}</td>
   <td class="ell" title="${esc(u.acts.join(', '))}">${u.acts.length?esc(u.acts.join(', ')):'View only'}</td><td class="ell">${esc(u.locs)}</td><td class="ell">${esc(u.depts.join(', '))}</td><td class="ell">${esc(u.notif)}</td><td class="ell">${esc(u.email)}</td>
-  <td>${esc(u.role)}</td><td>${esc(u.last)}</td><td><button class="logs" data-l="${u.id}">Logs</button></td>
+  <td>${esc(u.role)}</td><td>${esc(u.added)}</td><td>${esc(u.last)}</td><td><button class="logs" data-l="${u.id}">Logs</button></td>
   <td>${u.active?`<select class="cs" style="width:52px" data-f="def" data-u="${u.id}" aria-label="Default User for ${esc(u.name)}"><option value="0" ${u.def?'':'selected'}>No</option><option value="1" ${u.def?'selected':''}>Yes</option></select>`:(u.def?'Yes':'No')}</td>
   <td><span class="st ${u.active?'s-a':'s-d'}">${u.active?'Active':'Deactivated'}</span></td>
   <td><button class="del" data-d="${u.id}" ${u.active?'':'disabled'} title="Deactivate and hand over" aria-label="Deactivate ${esc(u.name)}"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`}).join('');
@@ -271,7 +320,7 @@ function open(id){target=id;showErr=false;autoPlan();
 function close(){$('ov').hidden=true;target=null;plan=null}
 function miniTree(){
  const kids=id=>users.filter(u=>live(u.id)&&P(u.id)===id);
- const node=u=>`<li><span class="${u.id in plan.mgr?'mv':''}">${esc(u.name)}</span>${kids(u.id).length?`<ul>${kids(u.id).map(node).join('')}</ul>`:''}</li>`;
+ const node=u=>`<li><span class="${u.id in plan.mgr?'mv':''}">${esc(u.name)} <small style="color:var(--mut)">${esc(J(u.job).name)}</small></span>${kids(u.id).length?`<ul>${kids(u.id).map(node).join('')}</ul>`:''}</li>`;
  return `<ul>${users.filter(u=>live(u.id)&&!P(u.id)).map(node).join('')}</ul>`;
 }
 function draw(){
@@ -291,10 +340,9 @@ function draw(){
    ${lostMU?`<div class="note err">After this, no active user at this client will have <b>Manage Users</b>. Vetty Support will handle user changes until someone is given it.</div>`:''}`;
  }
  if(step===1){
-  const miss=reps.some(r=>r.id!==plan.owner&&!plan.mgr[r.id]);
-  $('next').textContent='Next';$('next').disabled=miss;
-  $('body').innerHTML=`<div class="cols"><div class="box"><h5>Direct Reports</h5><p>${reps.length?'Who each person reports to after '+esc(u.name)+' leaves.':'No one reports to '+esc(u.name)+'.'}</p>
-   ${reps.map(r=>`<div class="row"><span>${esc(r.name)}</span>${r.id===plan.owner?`<b class="esc">${plan.mgr[r.id]===null?'Moves to top of tree':'Takes over the work'}</b>`:`<select class="cs" style="width:170px" data-m="${r.id}">${opts(plan.mgr[r.id],a=>under(a,r.id)||chainUp(a).includes(r.id))}</select>`}</div>`).join('')}</div>
+  $('next').textContent='Next';$('next').disabled=false;
+  $('body').innerHTML=`<div class="cols"><div class="box"><h5>Direct Reports</h5><p>${reps.length?'Only people whose job role is above theirs are listed. Default: '+esc(u.name)+"'s own manager.":'No one reports to '+esc(u.name)+'.'}</p>
+   ${reps.map(r=>`<div class="row"><span>${esc(r.name)}</span><select class="cs" style="width:190px" data-m="${r.id}"><option value="">No one yet (vacant)</option>${users.filter(a=>live(a.id)&&okMgr(r,a.id)&&!chainUp(a.id).includes(r.id)).map(a=>`<option value="${a.id}" ${a.id===plan.mgr[r.id]?'selected':''}>${esc(a.name)} – ${esc(J(a.job).name)}</option>`).join('')}</select></div>`).join('')}</div>
    <div class="box mini"><h5>Tree After This Change</h5><p>Blue outline = reporting line changes.</p>${miniTree()}</div></div>`;
  }
  if(step===2){
@@ -313,9 +361,9 @@ function draw(){
   const by={};its.forEach(i=>{(by[i.pick]=by[i.pick]||[]).push(i)});
   Object.keys(by).forEach(k=>{const moved=by[k].filter(i=>k!==plan.owner);
    lines.push([`${by[k].length} open item${by[k].length>1?'s':''}`,nm(k),k===plan.owner?plan.why:`${nm(plan.owner)} has no access to ${moved[0].dept}; ${nm(k)} is the ${chainUp(plan.owner).includes(k)?'nearest manager above who has it':'person closest to the top of the tree who has it'}`])});
-  if(!its.length&&plan.owner)lines.push(['Role in the tree',nm(plan.owner),plan.why]);
-  Object.keys(plan.mgr).forEach(k=>{if(plan.mgr[k]===null)lines.push([`${nm(k)}'s place`,'Top of tree',`replaces ${u.name} at the top`]);
-   else lines.push([`${nm(k)} now reports to`,nm(plan.mgr[k]),U(target).mgr&&nearestMgr(target)===plan.mgr[k]?`${u.name}'s manager`:plan.mgr[k]===plan.owner?`the person taking over from ${u.name}`:'chosen in Reporting Line'])});
+  if(!its.length&&plan.owner)lines.push(['Future work and approvals',nm(plan.owner),plan.why]);
+  Object.keys(plan.mgr).forEach(k=>{if(!plan.mgr[k])lines.push([`${nm(k)} reports to`,'No one yet',`no active user has a job role above ${nm(k)}'s, so the spot stays vacant until someone is added`]);
+   else lines.push([`${nm(k)} now reports to`,nm(plan.mgr[k]),nearestMgr(target)===plan.mgr[k]?`${u.name}'s own manager (moves up one level)`:'chosen in Reporting Line'])});
   const escs={};its.forEach(i=>{const c=check(i,i.pick);if(c.k==='esc'){const a=ST[i.st].need;const kk=a+'|'+c.to+'|'+i.pick;escs[kk]=(escs[kk]||0)+1}});
   Object.keys(escs).forEach(k=>{const[a,to,o]=k.split('|');lines.push([`${a} (${escs[k]})`,to==='support'?'Vetty Support':nm(to),`${nm(o)} doesn't have ${a}; ${to==='support'?'no one at the client has it':chainUp(o).includes(to)?'nearest manager above with it':'closest to the top of the tree with it'}`])});
   lines.push(['New candidates',nm(plan.newOwner),plan.newWhy]);
@@ -331,7 +379,7 @@ function draw(){
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12||12;return `${p(d.getMonth()+1)}/${p(d.getDate())}/${d.getFullYear()} ${p(h)}:${p(d.getMinutes())} ${ap}`}
 function commit(){
  const u=U(target),its=mine(),t=stamp(),L=(m,id)=>log.push({t,u:id,m});
- Object.keys(plan.mgr).forEach(k=>{const r=U(k);L(`${ACTOR} changed ${r.name}'s manager from ${r.mgr?nm(r.mgr):'no one'} to ${plan.mgr[k]?nm(plan.mgr[k]):'no one (top of tree)'}.`,k);r.mgr=plan.mgr[k]});
+ Object.keys(plan.mgr).forEach(k=>{const r=U(k);L(`${ACTOR} changed ${r.name}'s manager from ${r.mgr?nm(r.mgr):'no one'} to ${plan.mgr[k]?nm(plan.mgr[k]):'no one yet (vacant)'}.`,k);r.mgr=plan.mgr[k]||null});
  its.forEach(i=>{const c=check(i,i.pick);L(`${ACTOR} reassigned ${i.cand} (${i.order}) from ${u.name} to ${nm(i.pick)}.`+(c.k==='esc'?` "${ST[i.st].need}" escalated to ${c.to==='support'?'Vetty Support':nm(c.to)}.`:''),i.pick);i.owner=i.pick});
  L(`${ACTOR} set ${nm(plan.newOwner)} to receive new candidates previously routed to ${u.name}.`,plan.newOwner);
  L(`${ACTOR} deactivated ${u.name}. Reason: ${plan.reason.trim()}. ${u.done} completed screenings kept with ${u.name}.`,u.id);
@@ -344,17 +392,103 @@ function showLogs(id){const u=U(id);$('lt').textContent='Log Activity – '+u.na
  const e=log.filter(x=>x.u===id||x.m.includes(u.name)).reverse();
  $('lgl').innerHTML=e.length?e.map(x=>`<li><time>${esc(x.t)}</time><span>${esc(x.m)}</span></li>`).join(''):'<li><span>No activity yet.</span></li>';$('lv').hidden=false}
 
+/* ===== new user ===== */
+let nu=null,nuErr=false;
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getMonth()+1)}/${p(d.getDate())}/${d.getFullYear()}`};
+const jobOpts=(sel,first,ex)=>`<option value="">${esc(first)}</option>`+jobOrder().filter(([j])=>!(ex&&ex(j.id))).map(([j,d])=>`<option value="${j.id}" ${sel===j.id?'selected':''}>${'   '.repeat(d)}${esc(j.name)}</option>`).join('');
+function openNU(){nu={fn:'',ln:'',em:'',ph:'',job:'',mgr:'',role:'',acts:[],locs:[],depts:[],notif:false,backup:'',def:false};nuErr=false;$('nuinv').checked=true;$('nuv').hidden=false;drawNU();$('nub').querySelector('input').focus()}
+function nuErrors(){const e={},ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+ if(!nu.fn.trim())e.fn='First Name is required';if(!nu.ln.trim())e.ln='Last Name is required';
+ if(!nu.em.trim())e.em='Email ID is required';else if(!ok.test(nu.em.trim()))e.em='Please enter a valid Email ID';else if(users.some(u=>u.email.toLowerCase()===nu.em.trim().toLowerCase()))e.em='Email ID already exists';
+ if(!nu.job)e.job='Please select a Job Role';
+ else if(!isTopJob(nu.job)&&mgrChoices().length&&!nu.mgr)e.mgr='Please select who they report to';
+ if(!nu.role)e.role='Please select a Role';if(!nu.depts.length)e.depts='Please select at least one Department';return e}
+const mgrChoices=()=>nu.job?users.filter(u=>u.active&&jobAnc(nu.job).includes(u.job)):[];
+function drawNU(){
+ const e=nuErr?nuErrors():{},F=(k,lab,inner,extra)=>`<label class="fl ${e[k]?'e':''}"><span>${lab}</span>${inner}${e[k]?`<span class="ferr">${e[k]}</span>`:''}${extra||''}</label>`;
+ const inp=(k,ph,t)=>`<input data-n="${k}" type="${t||'text'}" value="${esc(nu[k])}" placeholder="${ph}">`;
+ let mgrSel,mgrHint='';const mc=mgrChoices();
+ if(!nu.job){mgrSel='<select disabled><option>Select a Job Role first</option></select>'}
+ else if(isTopJob(nu.job)){mgrSel='<select disabled><option>No one – top job role</option></select>';mgrHint=`<span class="hint">${esc(J(nu.job).name)} is at the top, so this user starts a new branch of the tree.</span>`}
+ else if(!mc.length){mgrSel='<select disabled><option>No one yet (vacant)</option></select>';mgrHint=`<span class="hint" style="color:var(--err)">No active user is a ${esc(J(J(nu.job).parent).name)} or above. They'll be added without a manager and flagged in the grid.</span>`}
+ else{mgrSel=`<select data-n="mgr"><option value="">Select Manager</option>${mc.map(u=>`<option value="${u.id}" ${nu.mgr===u.id?'selected':''}>${esc(u.name)} – ${esc(J(u.job).name)}</option>`).join('')}</select>`;
+  mgrHint=`<span class="hint">Only people whose job role is above ${esc(J(nu.job).name)} are listed.</span>`}
+ let chain='';
+ if(nu.job){const ch=nu.mgr?[nu.mgr,...chainUp(nu.mgr)].reverse():[];const nmx=(nu.fn+' '+nu.ln).trim()||'New user';
+  chain=`<div class="chain">Place in tree: ${ch.map(id=>`${esc(nm(id))} <small>(${esc(J(U(id).job).name)})</small>`).join(' › ')}${ch.length?' › ':''}<b>${esc(nmx)}</b> <small>(${esc(J(nu.job).name)})</small></div>`}
+ const ck=(k,list)=>`<span class="ckl">${list.map(v=>`<label><input type="checkbox" data-ck="${k}" value="${esc(v)}" ${nu[k].includes(v)?'checked':''}>${esc(v)}</label>`).join('')}</span>`;
+ $('nub').innerHTML=`<h6>User Details</h6><div class="fg">
+  ${F('fn','FIRST NAME<span class="req">*</span>',inp('fn','First Name'))}${F('ln','LAST NAME<span class="req">*</span>',inp('ln','Last Name'))}
+  ${F('em','EMAIL ID<span class="req">*</span>',inp('em','name@company.com','email'))}${F('ph','PHONE NUMBER',inp('ph','(555) 555-0100','tel'))}</div>
+ <h6>Reporting Line <small>who this person works under</small></h6><div class="fg">
+  ${F('job','JOB ROLE<span class="req">*</span>',`<select data-n="job">${jobOpts(nu.job,'Select Job Role')}</select>`,'<button type="button" class="lnk2" data-jr>Manage Job Roles</button>')}
+  ${F('mgr','REPORTS TO'+(nu.job&&!isTopJob(nu.job)&&mc.length?'<span class="req">*</span>':''),mgrSel,mgrHint)}</div>${chain}
+ <h6>Access &amp; Permissions <small>what this person can do in Vetty</small></h6><div class="fg">
+  ${F('role','ROLE<span class="req">*</span>',`<select data-n="role"><option value="">Select Role</option>${Object.keys(ROLES).map(r=>`<option ${nu.role===r?'selected':''}>${esc(r)}</option>`).join('')}</select>`,'<span class="hint">A named set of permissions. It doesn\'t affect who they report to.</span>')}
+  <label class="fl">ALLOWED ACTIONS${ck('acts',ACTS)}</label>
+  <label class="fl">LOCATIONS${ck('locs',LOCS)}</label>
+  ${F('depts','DEPARTMENTS<span class="req">*</span>',ck('depts',DEPTS))}
+  <label class="fl">ALLOWED NOTIFICATIONS<span class="ckl"><label><input type="checkbox" data-n="notif" ${nu.notif?'checked':''}>Fill and Sign Onboarding</label></span></label></div>
+ <h6>If This User Leaves <small>optional</small></h6><div class="fg">
+  <label class="fl">TAKES OVER WORK<select data-n="backup"><option value="">Auto (their manager)</option>${users.filter(u=>u.active).map(u=>`<option value="${u.id}" ${nu.backup===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>
+  <label class="fl">DEFAULT USER<select data-n="def"><option value="0">No</option><option value="1" ${nu.def?'selected':''}>Yes</option></select><span class="hint">Takes over if the top of the tree leaves with no one named.</span></label></div>`;
+}
+function saveNU(){
+ nuErr=true;const e=nuErrors();if(Object.keys(e).length){drawNU();const f=$('nub').querySelector('.fl.e input,.fl.e select');if(f)f.focus();return}
+ const id='n'+Date.now(),name=nu.fn.trim()+' '+nu.ln.trim();
+ if(nu.def)users.forEach(x=>x.def=false);
+ users.push({id,sr:users.length+1,name,email:nu.em.trim(),job:nu.job,role:nu.role,acts:nu.acts.slice(),depts:nu.depts.slice(),locs:nu.locs.join(', '),notif:nu.notif?'Fill and Sign Onboarding':'',
+  mgr:isTopJob(nu.job)?null:(nu.mgr||null),backup:nu.backup,newTo:'',def:nu.def,active:true,last:'',added:today(),done:0});
+ log.push({t:stamp(),u:id,m:`${ACTOR} added ${name} as ${J(nu.job).name}${nu.mgr?', reporting to '+nm(nu.mgr):''}, with Role "${nu.role}".${$('nuinv').checked?' Login invite sent.':''}`});
+ $('nuv').hidden=true;fillRoles();renderUsers();toast('<b>Done!</b><br>User added successfully.');
+}
+$('nub').addEventListener('input',e=>{const k=e.target.dataset.n;if(k&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox'){nu[k]=e.target.value;if(k==='fn'||k==='ln'){const c=$('nub').querySelector('.chain b');if(c)c.textContent=(nu.fn+' '+nu.ln).trim()||'New user'}}});
+$('nub').addEventListener('change',e=>{const t=e.target,k=t.dataset.n;
+ if(t.dataset.ck){const a=nu[t.dataset.ck];t.checked?a.push(t.value):a.splice(a.indexOf(t.value),1);if(nuErr)drawNU();return}
+ if(!k||t.tagName==='INPUT'&&t.type!=='checkbox')return;
+ if(k==='notif')nu.notif=t.checked;else if(k==='def')nu.def=t.value==='1';else nu[k]=t.value;
+ if(k==='job')nu.mgr='';if(k==='role')nu.acts=(ROLES[t.value]||[]).slice();
+ drawNU()});
+$('nusave').addEventListener('click',saveNU);
+$('bnu').addEventListener('click',openNU);
+
+/* ===== job roles ===== */
+const jobUnder=(a,b)=>a===b||jobAnc(a).includes(b);
+function badMgrCount(){return users.filter(u=>u.active&&!isTopJob(u.job)&&!okMgr(u,u.mgr)).length}
+function drawJR(){
+ $('jrb').innerHTML=jobOrder().map(([j,d])=>{const n=users.filter(u=>u.active&&u.job===j.id).length,kids=jobs.some(x=>x.parent===j.id);
+  return `<tr><td style="padding-left:${10+d*18}px">${d?'└ ':''}${esc(j.name)}</td>
+  <td><select data-jp="${j.id}" aria-label="Reports into for ${esc(j.name)}"><option value="">– Top level</option>${jobOrder().filter(([x])=>!jobUnder(x.id,j.id)).map(([x])=>`<option value="${x.id}" ${j.parent===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>
+  <td class="num">${n}</td><td><button class="del" data-jd="${j.id}" ${n||kids?'disabled':''} title="${n?'Users have this job role':kids?'Other job roles report into this':'Delete'}" aria-label="Delete ${esc(j.name)}"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`}).join('');
+ $('jrp').innerHTML=jobOpts('','– Top level');
+}
+function openJR(){$('jre').textContent='';$('jrn').value='';$('jrv').hidden=false;drawJR()}
+$('bjr').addEventListener('click',openJR);
+$('jradd').addEventListener('click',()=>{const n=$('jrn').value.trim();
+ if(!n){$('jre').textContent='Job Role name is required';return}
+ if(jobs.some(j=>j.name.toLowerCase()===n.toLowerCase())){$('jre').textContent='This Job Role already exists';return}
+ jobs.push({id:'j'+Date.now(),name:n,parent:$('jrp').value||null});log.push({t:stamp(),u:'',m:`${ACTOR} added Job Role "${n}"${$('jrp').value?' reporting into '+J($('jrp').value).name:' at top level'}.`});
+ $('jre').textContent='';$('jrn').value='';drawJR();renderUsers();if(!$('nuv').hidden)drawNU()});
+$('jrb').addEventListener('change',e=>{const id=e.target.dataset.jp;if(!id)return;J(id).parent=e.target.value||null;
+ log.push({t:stamp(),u:'',m:`${ACTOR} set Job Role "${J(id).name}" to report into ${e.target.value?J(e.target.value).name:'top level'}.`});
+ drawJR();renderUsers();const b=badMgrCount();toast(`<b>Saved.</b>${b?`<br>${b} user${b>1?'s':''} now need${b>1?'':'s'} a new manager (red in the grid).`:''}`)});
+$('jrb').addEventListener('click',e=>{const b=e.target.closest('[data-jd]');if(!b||b.disabled)return;const j=J(b.dataset.jd);jobs.splice(jobs.indexOf(j),1);
+ log.push({t:stamp(),u:'',m:`${ACTOR} deleted Job Role "${j.name}".`});drawJR();renderUsers()});
+$('nub').addEventListener('click',e=>{if(e.target.closest('[data-jr]'))openJR()});
+
 /* ===== events ===== */
 document.addEventListener('click',e=>{
  const c=e.target.closest('[data-c]');if(c){col.has(c.dataset.c)?col.delete(c.dataset.c):col.add(c.dataset.c);renderUsers();return}
  const d=e.target.closest('[data-d]');if(d&&!d.disabled){open(d.dataset.d);return}
  const l=e.target.closest('[data-l]');if(l){showLogs(l.dataset.l);return}
- if(e.target.closest('[data-x]')){if(!$('lv').hidden)$('lv').hidden=true;else close()}
+ if(e.target.closest('[data-x]')){const m=e.target.closest('.ov');if(m&&m.id==='ov')close();else if(m)m.hidden=true}
 });
-const FL={mgr:'Reports To',backup:'Takes Over Work',newTo:'New Candidates Go To',def:'Default User'};
+const FL={job:'Job Role',mgr:'Reports To',backup:'Takes Over Work',newTo:'New Candidates Go To',def:'Default User'};
 $('ub').addEventListener('change',e=>{const s=e.target;if(!s.dataset.f)return;const u=U(s.dataset.u),f=s.dataset.f,v=s.value;
- if(f==='def'){u.def=v==='1';if(u.def)users.forEach(x=>{if(x!==u)x.def=false})}else u[f]=v||(f==='mgr'?null:'');
- log.push({t:stamp(),u:u.id,m:`${ACTOR} set ${u.name}'s ${FL[f]} to ${f==='def'?(u.def?'Yes':'No'):v?nm(v):(f==='mgr'?'no one (top of tree)':f==='backup'?'Auto':'Same person')}.`});
+ if(f==='def'){u.def=v==='1';if(u.def)users.forEach(x=>{if(x!==u)x.def=false})}
+ else if(f==='job'){u.job=v;if(isTopJob(v))u.mgr=null;else if(!okMgr(u,u.mgr)){u.mgr=[u.mgr,...(u.mgr?chainUp(u.mgr):[])].find(m=>okMgr(u,m))||null}}
+ else u[f]=v||(f==='mgr'?null:'');
+ log.push({t:stamp(),u:u.id,m:`${ACTOR} set ${u.name}'s ${FL[f]} to ${f==='def'?(u.def?'Yes':'No'):f==='job'?J(v).name+(u.mgr?'; reports to '+nm(u.mgr):''):v?nm(v):(f==='mgr'?'no one (top of tree)':f==='backup'?'Auto':'Same person')}.`});
  renderUsers();toast('<b>Saved.</b>')});
 $('bs').addEventListener('click',renderUsers);$('q').addEventListener('input',renderUsers);$('fr').addEventListener('change',renderUsers);
 $('body').addEventListener('change',e=>{const v=e.target.value;
@@ -367,7 +501,7 @@ $('body').addEventListener('change',e=>{const v=e.target.value;
 $('body').addEventListener('input',e=>{if(e.target.id==='rs')plan.reason=e.target.value});
 $('next').addEventListener('click',()=>{if(step<3){step++;draw();return}if(!plan.reason.trim()){showErr=true;draw();return}commit()});
 $('back').addEventListener('click',()=>{if(step){step--;draw()}else close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('lv').hidden)$('lv').hidden=true;else if(!$('ov').hidden)close()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['jrv','nuv','lv']){if(!$(id).hidden){$(id).hidden=true;return}}if(!$('ov').hidden)close()});
 fillRoles();renderUsers();
 }
 </script>
