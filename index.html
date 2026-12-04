@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vetty - Client</title>
+<style>
+/* VOICE: Vetty Client Portal – Legacy, matched to the live system
+   IDEA: Settings › Manage Users with a reporting tree and a guarded Deactivate & Reassign / Hand Over flow
+   PICTURE: the working screens – user grid, user hierarchy tree, 4-step modal, activity log
+   COLOUR and TYPE: #1F6EFE primary, #111620/#7C879B text, #F3F5FA shell; ClearSans 14px
+   LAYOUT: 200px white side nav, content card radius 16, pill buttons */
+:root{color-scheme:light;--blue:#1F6EFE;--ink:#111620;--mut:#7C879B;--ter:#9EA8B9;--line:#D4DAE4;--bg:#F3F5FA;--fill:#EFF1F5;--err:#FA5B80;--pur:#9013FE;--grey:#BDC3CD}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Clear Sans","ClearSans",Helvetica,Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-width:118px;padding:10px 18px;border:0;border-radius:50px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.lnk:focus-visible{outline:2px solid #4A8AFF;outline-offset:2px}
+.btnBlue{background:var(--blue);color:#fff}.btnGray{background:var(--grey);color:#fff}.btnGrayBlue{background:var(--fill);color:var(--blue)}.btnRed{background:var(--err);color:#FBFCFF}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:flex;min-height:100vh}
+nav{width:200px;flex:none;background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{font-size:26px;font-weight:700;letter-spacing:-.5px;padding:0 10px 16px}.logo b{color:var(--blue)}
+.newc{height:56px;border-radius:24px;background:var(--blue);color:#fff;border:0;font-weight:700;margin-bottom:14px;cursor:pointer}
+nav a{display:block;padding:10px 12px;color:var(--ink);text-decoration:none;border-left:4px solid transparent;border-radius:2px}
+nav a.on{color:var(--blue);border-left-color:var(--blue);font-weight:700}
+nav a.dis{color:#C5CDE4;cursor:no-drop}
+main{flex:1;padding:16px 16px 40px}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-bottom:16px}
+.bell{width:32px;height:32px;display:grid;place-items:center;color:var(--mut)}
+.pill{min-width:168px;height:32px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font-weight:500}
+.pill small{color:var(--mut);font-weight:400}
+.tabs{display:flex;flex-wrap:wrap;margin:0 0 16px}
+.tabs button{width:160px;height:32px;border:1px solid var(--line);background:#fff;color:var(--mut);font-weight:500;cursor:pointer}
+.tabs button:first-child{border-radius:16px 0 0 16px}.tabs button:last-child{border-radius:0 16px 16px 0}
+.tabs button.on{background:var(--fill);color:var(--blue)}
+@media(max-width:800px){nav{display:none}.tabs button{width:auto;padding:0 14px}}
+</style>
+<div class="app">
+<nav aria-label="Main">
+  <div class="logo"><b>V</b>etty</div>
+  <button class="newc">New Candidate</button>
+  <a href="#">Candidates</a><a href="#">Packages</a><a href="#">Vetty Comply</a><a href="#">Customizations</a>
+  <a href="#" class="on">Settings</a><a href="#">Reports</a><a href="#">Bulk Upload</a><a href="#" class="dis">Form I-9 Dashboard</a>
+</nav>
+<main>
+  <div class="top"><span class="bell" aria-label="Notifications">&#128276;</span><span class="pill" id="me"></span></div>
+  <h3 style="font-size:24px;margin:0 0 14px">Settings</h3>
+  <div class="tabs" role="tablist">
+    <button data-t="u" class="on">Manage Users</button><button data-t="l">Activity Log</button>
+  </div>
+
+<style>
+.card{background:#fff;border-radius:16px;padding:20px 24px;max-width:1216px}
+.chead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.chead h4{font-size:20px;margin:0}
+.filter{display:flex;gap:10px;align-items:center;color:var(--mut);flex-wrap:wrap}
+.filter input{height:36px;border-radius:3px;border:1px solid var(--line);background:var(--bg);padding:0 12px;width:220px}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px}
+.day{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#FAFBFB}
+.day b{display:block}.day span{color:var(--mut);font-size:13px}
+.day.done{border-color:#00D44C;background:#F2FFF6}
+.gridw{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%}
+th{height:32px;background:var(--bg);color:var(--mut);font-size:12px;font-weight:500;text-align:left;padding:0 11px;border-bottom:1px solid #BDC3C7;white-space:nowrap}
+td{height:40px;padding:0 11px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+tr:nth-child(even) td{background:#FCFDFE}
+tbody tr:hover td{background:#ECF0F1}
+td.num{text-align:right}
+.st{display:inline-block;padding:3px 10px;border-radius:3px;color:#fff;font-size:12px;font-weight:500}
+.s-act{background:#00D44C}.s-deact{background:#A6D5FC}
+.role{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:500;background:var(--fill);color:var(--mut)}
+.r-sa{background:#F3E8FF;color:var(--pur)}.r-ca{background:#E8F0FF;color:var(--blue)}.r-hm{background:#E3F7FC;color:#0A8DB0}
+.lnk{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-weight:500}
+.lnk.red{color:var(--err)}
+.sample{font-size:12px;color:var(--ter);margin-top:10px}
+#ug td,#ug th{padding-left:7px;padding-right:7px}#ug td{height:auto;padding-top:7px;padding-bottom:7px;vertical-align:middle}
+#ug .role{margin-top:3px}
+.tn{display:flex;align-items:center;gap:6px}
+.car{width:22px;height:22px;border:0;background:none;color:var(--mut);cursor:pointer;padding:0;flex:none;font-size:11px}
+.car.none{visibility:hidden}
+.elb{display:inline-block;width:12px;height:14px;border-left:1px solid var(--grey);border-bottom:1px solid var(--grey);margin:-10px 2px 0 0;flex:none}
+.tn small{display:block;color:var(--mut);font-size:12px}
+.cs{height:32px;min-width:118px;max-width:138px;font-size:13px;border-radius:3px}
+.cs.need{border-color:var(--err);background:#FFF5F8}
+.cov{display:block;font-size:11.5px;margin-top:3px;white-space:normal;max-width:160px}
+.lock{color:var(--ter);font-size:12px}
+tr.off td{color:var(--ter)}
+.how{background:#EEF4FF;border:1px solid #C9DBFF;border-radius:4px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+</style>
+<section id="vu" class="card" style="max-width:1485px">
+  <div class="scen" id="scen"></div>
+  <div class="chead"><h4>Manage Users</h4>
+    <div class="filter">Filter: <input id="q" placeholder="Search Users" aria-label="Search Users"><button class="btn btnBlue">Add User</button></div></div>
+  <div class="how"><b>Set it once, per user:</b> pick who each person reports to, who takes over their open work (Auto = their manager), and where their new candidates go (Same person = whoever takes over the work). When you deactivate someone, Vetty fills the whole handover from these columns. You only review and confirm.</div>
+  <div class="gridw"><table id="ug"><thead><tr><th>Name / Role</th><th>Reports To</th><th>Takes Over Work</th><th>New Candidates Go To</th><th>Departments</th><th>Status</th><th style="text-align:right">Open / Done</th><th>Action</th></tr></thead><tbody id="ub"></tbody></table></div>
+  <div class="sample">Sample users and candidates – synthetic data only.</div>
+</section>
+
+<style>
+.tree ul{list-style:none;margin:0;padding-left:34px;position:relative}
+.tree>ul{padding-left:0}
+.tree li{position:relative;padding:6px 0}
+.tree li::before{content:"";position:absolute;left:-18px;top:0;bottom:0;border-left:1px solid var(--grey)}
+.tree li::after{content:"";position:absolute;left:-18px;top:30px;width:18px;border-top:1px solid var(--grey)}
+.tree li:last-child::before{bottom:auto;height:30px}
+.tree>ul>li::before,.tree>ul>li::after{display:none}
+.node{display:inline-flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px 8px 8px;max-width:100%}
+.node.lv{border-style:dashed;opacity:.55}
+.node.mv{border-color:var(--blue);box-shadow:0 0 0 2px #E8F0FF}
+.av{width:34px;height:34px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.node b{display:block}.node small{color:var(--mut)}
+.former{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.former h5{margin:0 0 8px;font-size:16px}
+.former p{margin:4px 0;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--mut);font-size:13px;margin-bottom:12px}
+</style>
+
+<style>
+.log li{list-style:none;padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px 1fr;gap:12px}
+.log ul{padding:0;margin:0}.log time{color:var(--mut);font-size:13px}
+.log .new{color:var(--blue);font-weight:700;font-size:11px;letter-spacing:1px;margin-left:6px}
+@media(max-width:600px){.log li{grid-template-columns:1fr}}
+</style>
+<section id="vl" class="card log" hidden>
+  <div class="chead"><h4>Activity Log</h4><span style="color:var(--mut)">Append-only. Earlier entries are never edited.</span></div>
+  <ul id="lg"></ul>
+</section>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(109,115,126,.76);display:flex;align-items:flex-start;justify-content:center;padding:32px 12px;overflow:auto;z-index:1050}
+.mod{background:#FAFBFB;border:1px solid var(--line);border-radius:16px;width:min(1180px,100%);padding:22px 26px}
+.mh{display:flex;justify-content:space-between;align-items:center}.mh h2{font-size:20px;margin:0}
+.x{background:none;border:0;font-size:22px;color:var(--mut);cursor:pointer;width:40px;height:40px}
+.stp{display:flex;gap:28px;margin:16px 0 20px;flex-wrap:wrap}
+.stp div{display:flex;align-items:center;gap:8px;color:var(--mut);font-weight:500}
+.stp i{width:18px;height:18px;border-radius:50%;background:var(--grey);display:grid;place-items:center;color:#fff;font-size:11px;font-style:normal}
+.stp .cur{color:var(--ink)}.stp .cur i{background:#fff;box-shadow:inset 0 0 0 2px var(--blue)}
+.stp .done i{background:var(--blue)}
+.lbl{color:var(--mut);font-weight:500;letter-spacing:1px;font-size:13px;margin:0 0 8px}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+.box h5{font-size:16px;margin:0 0 4px}.box p{margin:0 0 12px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fill);gap:8px}
+.row b{font-size:16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.note{border-radius:4px;padding:10px 12px;margin-top:14px;font-size:13px}
+.note.info{background:#EEF4FF;border:1px solid #C9DBFF}
+.note.err{background:#FFF1F5;border:1px solid var(--err)}
+.note.pur{background:#F5ECFF;border:1px solid #D9B8FF}
+.ft{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-bottom:14px}
+.ctl label{display:flex;flex-direction:column;gap:6px;color:var(--mut);font-weight:500;letter-spacing:1px;font-size:13px}
+select{height:40px;border-radius:3px;border:1px solid var(--line);background:#fff;padding:0 10px;min-width:220px}
+td select{height:32px;min-width:180px;font-size:13px}
+.ok{color:#00A83C;font-weight:500}.esc{color:var(--pur);font-weight:500}.blk{color:var(--err);font-weight:500}
+tr.bad td{background:#FFF5F8!important}
+textarea{width:100%;min-height:72px;border:1px solid var(--line);background:var(--bg);border-radius:3px;padding:10px 12px;font-size:14px}
+textarea.e{border-color:var(--err)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.chk input{width:20px;height:20px;accent-color:#33D44C;flex:none;margin:0}
+.req{color:#FF0000}
+.prev dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}.prev dt{color:var(--mut)}.prev dd{margin:0}
+@media(max-width:720px){.cols{grid-template-columns:1fr}.mod{padding:18px 14px}}
+.toast{position:fixed;right:16px;bottom:16px;width:300px;background:#8BC34A;color:#fff;padding:12px 14px;border-radius:4px;z-index:1080;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+</style>
+<div id="ov" class="ov" hidden><div class="mod" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mh"><h2 id="mt"></h2><button class="x" id="xBtn" aria-label="Close">&times;</button></div>
+  <div class="stp" id="stp"></div>
+  <div id="body"></div>
+  <div class="ft"><button class="btn btnGrayBlue" id="back">Cancel</button><button class="btn btnBlue" id="next">Next</button></div>
+</div></div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script>
+{
+const ALLP=['view','order','approve','adverse'],ALLD=['Warehouse','Retail East','Corporate'];
+const users=[
+ {id:'u4',name:'Morgan Smith',email:'morgan.smith@example.com',role:'Super Admin',mgr:null,depts:ALLD.slice(),perms:ALLP.slice(),active:true,done:210},
+ {id:'u6',name:'Sam Taylor',email:'sam.taylor@example.com',role:'Client Admin',mgr:'u4',depts:ALLD.slice(),perms:ALLP.slice(),active:true,done:88},
+ {id:'u1',name:'John Doe',email:'john.doe@example.com',role:'Recruiter',mgr:'u6',depts:['Warehouse','Retail East'],perms:['view','order','approve'],active:true,done:128},
+ {id:'u2',name:'Jane Doe',email:'jane.doe@example.com',role:'Hiring Manager',mgr:'u6',depts:['Warehouse','Retail East'],perms:['view','order'],active:true,done:64},
+ {id:'u3',name:'Chris Lee',email:'chris.lee@example.com',role:'Recruiter',mgr:'u1',depts:['Warehouse'],perms:['view','order'],active:true,done:41},
+ {id:'u5',name:'Test User',email:'test.user@example.com',role:'Recruiter',mgr:'u4',depts:['Corporate'],perms:['view','order'],active:false,done:17}];
+const ST={pending:{t:'Pending Candidate',c:'#BDC3CD',need:'order',a:'Resend invite'},prog:{t:'In Progress',c:'#1F6EFE',need:'view',a:'Monitor'},
+ appr:{t:'Approval Needed',c:'#9013FE',need:'approve',a:'Approve add-on charges'},adv:{t:'Pre-Adverse',c:'#FF9E55',need:'adverse',a:'Adverse action decision'}};
+const PN={view:'View candidates',order:'Order & resend invites',approve:'Approve charges',adverse:'Adverse action'};
+const mk=(n,o,s,d,w)=>({cand:'Test Candidate '+n,order:o,st:s,dept:d,owner:w||'u1'});
+let items=[mk('01','ABC12','pending','Warehouse'),mk('02','ABD34','pending','Warehouse'),mk('03','ABE56','pending','Retail East'),mk('04','ABF78','pending','Warehouse'),
+ mk('05','ACA11','prog','Warehouse'),mk('06','ACB22','prog','Retail East'),mk('07','ACC33','prog','Warehouse'),mk('08','ACD44','prog','Warehouse'),mk('09','ACE55','prog','Retail East'),mk('10','ACF66','prog','Warehouse'),
+ mk('11','ADA77','appr','Warehouse'),mk('12','ADB88','appr','Retail East'),mk('13','AEA99','adv','Warehouse'),
+ mk('14','AFA10','appr','Corporate','u4'),mk('15','AFB20','adv','Corporate','u4'),mk('16','AFC30','prog','Warehouse','u4')];
+const extra={u2:9,u3:5,u4:0,u6:7};
+let log=[
+ {t:'11/18/2026 10:42 AM',m:'John Doe ordered package "Standard Plus" for Test Candidate 13 (AEA99).'},
+ {t:'11/20/2026 03:15 PM',m:'John Doe approved add-on charges for Test Candidate 07 (ACC33).'},
+ {t:'11/25/2026 09:02 AM',m:'Morgan Smith deactivated Test User. 0 open candidates; nothing to reassign.'}];
+let me='u4';
+const setup={u1:{backup:'u2',newTo:''},u2:{backup:'',newTo:''},u3:{backup:'',newTo:''},u4:{backup:'',newTo:''},u6:{backup:'',newTo:''},u5:{backup:'',newTo:''}};
+users.forEach(u=>Object.assign(u,setup[u.id]));
+const col=new Set();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=id=>users.find(u=>u.id===id);
+const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+const rc=r=>({'Super Admin':'r-sa','Client Admin':'r-ca','Hiring Manager':'r-hm'}[r]||'');
+const badge=r=>`<span class="role ${rc(r)}">${esc(r)}</span>`;
+const openOf=id=>items.filter(i=>i.owner===id).length+(extra[id]||0);
+
+/* ---- flow state ---- */
+let target=null,step=0,plan=null,showErr=false;
+const fresh=()=>({mgr:{},succ:'',newOwner:'',reason:'',notify:true});
+const P=id=>plan&&id in plan.mgr?plan.mgr[id]:U(id).mgr;
+const live=id=>U(id).active&&id!==target;
+const roleOf=id=>plan&&plan.succ===id?'Super Admin':U(id).role;
+const permsOf=id=>plan&&plan.succ===id?ALLP:U(id).perms;
+const deptsOf=id=>plan&&plan.succ===id?ALLD:U(id).depts;
+const isSA=id=>roleOf(id)==='Super Admin';
+const otherSA=()=>users.filter(u=>live(u.id)&&isSA(u.id)&&u.id!==(plan&&plan.succ)).map(u=>u.id);
+function chainUp(id){const out=[];let p=P(id),g=0;while(p&&g++<20){out.push(p);p=P(p)}return out}
+function escTo(uid,need){for(const p of chainUp(uid))if(live(p)&&permsOf(p).includes(need))return p;
+ return (plan&&plan.succ)||users.find(u=>live(u.id)&&isSA(u.id)).id}
+function check(it,uid){
+ if(!uid)return{k:'none'};
+ if(!deptsOf(uid).includes(it.dept))return{k:'blk',m:'No access to '+it.dept};
+ const need=ST[it.st].need;
+ if(!permsOf(uid).includes(need))return{k:'esc',m:PN[need]+' → '+U(escTo(uid,need)).name};
+ return{k:'ok',m:'Full access'};
+}
+const actives=()=>users.filter(u=>live(u.id));
+const mine=()=>items.filter(i=>i.owner===target);
+const reportsOf=id=>users.filter(u=>u.active&&u.id!==id&&U(u.id).mgr===id);
+const needSucc=()=>U(target).role==='Super Admin'&&users.filter(u=>u.active&&u.id!==target&&u.role==='Super Admin').length===0;
+const defMgr=()=>plan.succ||U(target).mgr||otherSA()[0]||'';
+
+/* ---- auto handover from the grid columns ---- */
+function nearestMgr(id){for(const p of chainUp(id))if(live(p))return p;return ''}
+function resolveBackup(id){const u=U(id);
+ if(u.backup&&live(u.backup))return u.backup;
+ return u.role==='Super Admin'?(plan&&plan.succ)||'':nearestMgr(id)}
+function fallback(it,b){
+ if(!b)return '';
+ for(const c of [b,...chainUp(b)])if(live(c)&&deptsOf(c).includes(it.dept))return c;
+ return (plan&&plan.succ)||otherSA()[0]||b;
+}
+function autoPlan(){
+ const u=U(target);plan=fresh();plan.auto=true;
+ if(u.role==='Super Admin'&&u.backup&&U(u.backup).active){plan.succ=u.backup;plan.mgr[u.backup]=null}
+ initReports();
+ const b=resolveBackup(target);
+ mine().forEach(i=>i.pick=fallback(i,b));
+ plan.newOwner=(u.newTo&&U(u.newTo).active)?u.newTo:b;
+}
+function coverage(u){
+ const t0=target,p0=plan;target=u.id;plan=fresh();
+ if(u.role==='Super Admin'&&u.backup){plan.succ=u.backup;plan.mgr[u.backup]=null}
+ const b=resolveBackup(u.id),its=mine();let ok=0,esc_=0,up={};
+ its.forEach(i=>{const c=check(i,b);if(c.k==='blk'){const f=fallback(i,b);up[f]=(up[f]||0)+1}else if(c.k==='esc')esc_++;else ok++});
+ target=t0;plan=p0;
+ if(!b)return '<span class="cov blk">Required – no other Super Admin</span>';
+ if(!its.length)return '<span class="cov" style="color:var(--ter)">No open items today</span>';
+ let s=[];if(ok)s.push(`<span class="ok">&#10003; ${ok} covered</span>`);if(esc_)s.push(`<span class="esc">&#8593; ${esc_} escalated</span>`);
+ Object.keys(up).forEach(k=>s.push(`<span class="blk">&#10007; ${up[k]} go up to ${esc(U(k).name)}</span>`));
+ return `<span class="cov">${s.join(' · ')}</span>`;
+}
+const under=(c,id)=>{let p=c,g=0;while(p&&g++<20){if(p===id)return true;p=U(p).mgr}return false};
+const canEdit=u=>u.active&&(U(me).role==='Super Admin'||(U(me).role==='Client Admin'&&u.role!=='Super Admin'));
+
+/* ---- tree ---- */
+function treeHTML(opts){
+ const kids=id=>users.filter(u=>(u.active&&!(opts.hideTarget&&u.id===target))&&P(u.id)===id);
+ const roots=users.filter(u=>u.active&&!(opts.hideTarget&&u.id===target)&&!P(u.id));
+ const node=u=>{const moved=opts.hideTarget&&plan&&(u.id in plan.mgr);
+  return `<li><div class="node ${moved?'mv':''}"><span class="av">${ini(u.name)}</span><span><b>${esc(u.name)}</b>${badge(roleOf(u.id))} <small>${esc(deptsOf(u.id).join(', '))}${opts.counts?' · '+openOf(u.id)+' open':''}</small></span></div>
+  ${kids(u.id).length?`<ul>${kids(u.id).map(node).join('')}</ul>`:''}</li>`};
+ return `<ul>${roots.map(node).join('')}</ul>`;
+}
+/* ---- users grid: tree rows + inline handover columns ---- */
+function ordered(q){
+ const out=[],kids=id=>users.filter(u=>u.mgr===id).sort((a,b)=>b.active-a.active);
+ const walk=(u,d)=>{out.push([u,d]);if(!col.has(u.id))kids(u.id).forEach(k=>walk(k,d+1))};
+ users.filter(u=>!u.mgr||!U(u.mgr)).sort((a,b)=>b.active-a.active).forEach(u=>walk(u,0));
+ return q?out.filter(([u])=>(u.name+u.email).toLowerCase().includes(q)).map(([u])=>[u,0]):out;
+}
+function sel(u,f,first,excl){
+ const o=users.filter(a=>a.active&&a.id!==u.id&&!(excl&&excl(a.id)));
+ const need=f==='backup'&&u.role==='Super Admin'&&!u.backup;
+ return `<select class="cs ${need?'need':''}" data-f="${f}" data-u="${u.id}" aria-label="${f} for ${esc(u.name)}">${first!==null?`<option value="">${esc(first)}</option>`:''}${o.map(a=>`<option value="${a.id}" ${u[f]===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>`;
+}
+function renderUsers(){
+ const q=$('q').value.toLowerCase(),M=U(me);
+ $('me').innerHTML=`${esc(M.name)} <small>${esc(M.role)}</small><span>&#9662;</span>`;
+ $('ub').innerHTML=ordered(q).map(([u,d])=>{
+  const hasKids=users.some(k=>k.mgr===u.id),ed=canEdit(u);
+  let act='<span style="color:var(--ter)">–</span>';
+  if(u.active){if(u.id===me)act=M.role==='Super Admin'?`<button class="lnk red" data-d="${u.id}">Hand Over &amp; Leave</button>`:'<span style="color:var(--ter)">You</span>';
+   else if(u.role!=='Super Admin'||M.role==='Super Admin')act=`<button class="lnk red" data-d="${u.id}">Deactivate</button>`}
+  const mgrN=u.mgr?esc(U(u.mgr).name):'– (top)';
+  let rep,bk,nw;
+  if(!u.active){rep=mgrN;bk='–';nw='–'}
+  else{
+   rep=u.role==='Super Admin'?'<span style="color:var(--ter)">– (top of tree)</span>':u.id===me||!ed?`${mgrN} <span class="lock">&#128274;</span>`:sel(u,'mgr',null,c=>under(c,u.id));
+   const auto=u.role==='Super Admin'?'Successor*':'Auto: '+((nearestMgr(u.id)&&U(nearestMgr(u.id)).name.split(' ')[0])||'manager');
+   bk=(ed?sel(u,'backup',auto):esc(u.backup?U(u.backup).name:auto)+' <span class="lock">&#128274;</span>')+coverage(u);
+   nw=ed?sel(u,'newTo','Same person'):esc(u.newTo?U(u.newTo).name:'Same person');
+  }
+  return `<tr class="${u.active?'':'off'}"><td><div class="tn" style="padding-left:${d*16}px">${d?'<span class="elb"></span>':''}<button class="car ${hasKids?'':'none'}" data-c="${u.id}" aria-label="Show or hide team">${col.has(u.id)?'&#9654;':'&#9660;'}</button>
+   <span><b>${esc(u.name)}</b>${u.id===me?' <small style="display:inline">(you)</small>':''}<small>${esc(u.email)}</small>${badge(u.role)}</span></div></td>
+  <td>${rep}</td><td>${bk}</td><td>${nw}</td><td style="white-space:normal;min-width:90px;max-width:120px">${esc(u.depts.join(', '))}</td>
+  <td><span class="st ${u.active?'s-act':'s-deact'}">${u.active?'Active':'Deactivated'}</span></td>
+  <td class="num">${u.active?openOf(u.id):'–'} / ${u.done}</td><td>${act}</td></tr>`}).join('');
+ const d1=!U('u1').active,d2=!U('u4').active;
+ $('scen').innerHTML=`<div class="day ${d1?'done':''}"><div><b>Day 1 – Today</b><span>John Doe (Recruiter, 1 direct report) leaves – uses his row settings</span></div>${d1?'<span class="ok">&#10003; Done</span>':'<button class="btn btnBlue" data-d="u1">Start</button>'}</div>
+ <div class="day ${d2?'done':''}"><div><b>Day 2 – Tomorrow</b><span>Morgan Smith (Super Admin, top of tree) leaves – set a successor in his row first</span></div>${d2?'<span class="ok">&#10003; Done</span>':'<button class="btn btnBlue" data-d="u4">Start</button>'}</div>`;
+}
+function renderLog(){$('lg').innerHTML=log.slice().reverse().map(e=>`<li><time>${esc(e.t)}</time><span>${esc(e.m)}${e.n?'<span class="new">NEW</span>':''}</span></li>`).join('')}
+
+/* ---- modal ---- */
+function open(id){target=id;showErr=false;autoPlan();step=(needSucc()&&!plan.succ)?1:mine().some(i=>!i.pick)||!plan.newOwner?2:3;$('ov').hidden=false;draw();$('next').focus()}
+function close(){$('ov').hidden=true;target=null;plan=null}
+function initReports(){reportsOf(target).forEach(r=>{if(r.id!==plan.succ)plan.mgr[r.id]=defMgr()})}
+const isUnder=(cand,id)=>cand===id||chainUp(cand).includes(id);
+
+function draw(){
+ const u=U(target),its=mine(),self=target===me;
+ $('mt').textContent=self?'Hand Over and Leave – '+u.name:'Deactivate '+u.name;
+ $('stp').innerHTML=['Review Impact','Reporting Line','Reassign Work','Confirm'].map((s,i)=>`<div class="${i<step?'done':i===step?'cur':''}"><i>${i<step?'&#10003;':''}</i>${s}</div>`).join('');
+ $('back').textContent=step?'Back':'Cancel';
+ $('next').className=step===3?'btn btnRed':'btn btnBlue';
+ const counts=k=>its.filter(i=>i.st===k).length,reps=reportsOf(target);
+ const opts=(sel,excl)=>'<option value="">Select User</option>'+actives().filter(a=>!(excl&&excl(a.id))).map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${esc(a.name)} – ${esc(roleOf(a.id))}</option>`).join('');
+ if(step===0){
+  $('next').textContent='Next';$('next').disabled=false;
+  $('body').innerHTML=`<div class="cols">
+   <div class="box"><h5>Moves to Someone Else</h5><p>Open work, people and settings that need a new owner.</p>
+    ${Object.keys(ST).map(k=>`<div class="row"><span><span class="dot" style="background:${ST[k].c}"></span>${ST[k].t}</span><b>${counts(k)}</b></div>`).join('')}
+    <div class="row"><span>Direct reports</span><b>${reps.length}</b></div>
+    <div class="row"><span>Default owner for new candidates<br><small style="color:var(--mut)">ATS orders, saved invite links, bulk uploads</small></span><b>1</b></div>
+    ${u.role==='Super Admin'?'<div class="row"><span>Super Admin role and account ownership</span><b>1</b></div>':''}</div>
+   <div class="box"><h5>Stays With ${esc(u.name)}</h5><p>History is never reassigned.</p>
+    <div class="row"><span><span class="dot" style="background:#00D44C"></span>Completed Screenings</span><b>${u.done}</b></div>
+    <div class="row"><span>Activity log entries</span><b>Unchanged</b></div>
+    <div class="row"><span>Place in tree</span><b>Kept as Former User</b></div>
+    <div class="note info">Completed records keep "Added By: ${esc(u.name)}" and show the user as Deactivated.</div></div></div>
+   ${needSucc()?`<div class="note err"><b>${esc(u.name)} is the only Super Admin.</b> You must name a successor in the next step. The account can't be left without a Super Admin.</div>`:''}
+   <div class="note pur"><b>Rule:</b> any open item still unassigned at confirm time goes to the nearest active manager above ${esc(u.name)}, so nothing is left without an owner.</div>`;
+ }
+ if(step===1){
+  const ns=needSucc(),missing=reps.some(r=>r.id!==plan.succ&&!plan.mgr[r.id]);
+  $('next').textContent='Next';$('next').disabled=(ns&&!plan.succ)||missing;
+  $('body').innerHTML=`<div class="cols"><div>
+   ${u.role==='Super Admin'?`<div class="box" style="margin-bottom:16px"><h5>Successor Super Admin${ns?'<span class="req">*</span>':''}</h5>
+     <p>Gets the Super Admin role, all departments and permissions, and account ownership. Moves to the top of the tree.</p>
+     <select id="succ">${opts(plan.succ)}</select>
+     ${plan.succ?`<div class="note pur">${esc(U(plan.succ).name)} will be promoted from ${esc(U(plan.succ).role)} to Super Admin. Their own team stays with them.</div>`:''}</div>`:''}
+   <div class="box"><h5>Direct Reports</h5><p>${reps.length?`Who should these people report to? Default: ${u.role==='Super Admin'?'the successor':esc(u.mgr?U(u.mgr).name:'')+', '+esc(u.name)+"'s manager"}.`:'No one reports to '+esc(u.name)+'.'}</p>
+    ${reps.map(r=>`<div class="row"><span><b style="font-size:14px">${esc(r.name)}</b> ${badge(r.role)}</span>${r.id===plan.succ?'<span class="esc">Becomes Super Admin (top)</span>':`<select data-m="${r.id}" aria-label="New manager for ${esc(r.name)}">${opts(plan.mgr[r.id],a=>isUnder(a,r.id))}</select>`}</div>`).join('')}
+    <div class="note info">A person can't report to themselves or to someone in their own team. Those names are left out of each list.</div></div></div>
+   <div class="box tree"><h5>Tree After This Change</h5><p>Blue outline = reporting line changes.</p>${treeHTML({hideTarget:true})}</div></div>`;
+ }
+ if(step===2){
+  const blocked=its.filter(i=>check(i,i.pick).k==='blk').length,empty=its.filter(i=>!i.pick).length;
+  $('next').textContent='Next';$('next').disabled=!!blocked||!!empty||!plan.newOwner;
+  const same=its.length&&its.every(i=>i.pick&&i.pick===its[0].pick)?its[0].pick:'';
+  $('body').innerHTML=`<div class="ctl">
+    <label>ASSIGN ALL OPEN ITEMS TO<select id="all">${opts(same)}</select></label>
+    <label>NEW CANDIDATES GO TO<select id="nw">${opts(plan.newOwner)}</select></label></div>
+   <div class="gridw"><table><thead><tr><th>Candidate</th><th>Order ID</th><th>Status</th><th>Department</th><th>Next Action</th><th>New Owner</th><th>Permission Check</th></tr></thead><tbody>
+   ${its.map((i,n)=>{const c=check(i,i.pick);return`<tr class="${c.k==='blk'?'bad':''}"><td>${esc(i.cand)}</td><td>${esc(i.order)}</td>
+    <td><span class="dot" style="background:${ST[i.st].c}"></span>${ST[i.st].t}</td><td>${esc(i.dept)}</td><td>${ST[i.st].a}</td>
+    <td><select data-r="${n}" aria-label="New owner for ${esc(i.cand)}">${opts(i.pick)}</select></td>
+    <td class="${c.k}">${c.k==='none'?'<span style="color:var(--ter)">–</span>':(c.k==='ok'?'&#10003; ':c.k==='esc'?'&#8593; ':'&#10007; ')+esc(c.m)}</td></tr>`}).join('')}
+   </tbody></table></div>
+   ${blocked?`<div class="note err"><b>${blocked} item${blocked>1?'s':''} can't move to the selected user.</b> They don't have access to that department. Pick another owner for those rows, or give the user department access first.</div>`:''}
+   ${its.some(i=>check(i,i.pick).k==='esc')?`<div class="note pur"><b>Escalated actions (&#8593;):</b> the new owner keeps the candidate. Actions above their level go up their reporting line (after this change) to the nearest active manager who has that permission.</div>`:''}
+   ${!plan.newOwner?'<div class="note info">Choose who receives new candidates from ATS integrations, saved invite links and bulk uploads that defaulted to this user.</div>':''}`;
+ }
+ if(step===3){
+  const by={};its.forEach(i=>{by[i.pick]=(by[i.pick]||0)+1});
+  const escN=its.filter(i=>check(i,i.pick).k==='esc').length;
+  $('next').textContent=self?'Hand Over and Leave':'Deactivate and Reassign';$('next').disabled=false;
+  $('body').innerHTML=`${plan.auto?`<div class="note info" style="margin:0 0 14px"><b>Filled in automatically</b> from ${esc(u.name)}'s row in Manage Users. Use Back to change anything for this handover only.</div>`:''}<div class="cols"><div class="box"><h5>Summary</h5>
+    ${plan.succ?`<div class="row"><span>New Super Admin and account owner</span><b>${esc(U(plan.succ).name)}</b></div>`:''}
+    ${Object.keys(plan.mgr).filter(k=>k!==plan.succ).map(k=>`<div class="row"><span>${esc(U(k).name)} now reports to</span><b>${esc(U(plan.mgr[k]).name)}</b></div>`).join('')}
+    ${Object.keys(by).map(k=>`<div class="row"><span>Open items to ${esc(U(k).name)}</span><b>${by[k]}</b></div>`).join('')}
+    <div class="row"><span>Actions escalated up the tree</span><b>${escN}</b></div>
+    <div class="row"><span>New candidates go to</span><b>${esc(U(plan.newOwner).name)}</b></div>
+    <div class="row"><span>Kept with ${esc(u.name)}</span><b>${u.done} completed</b></div>
+    <p style="margin:14px 0 6px" class="lbl">REASON<span class="req">*</span></p>
+    <textarea id="rs" class="${showErr&&!plan.reason.trim()?'e':''}" placeholder="Please enter a reason">${esc(plan.reason)}</textarea>
+    ${showErr&&!plan.reason.trim()?'<div style="color:var(--err);font-size:12.8px">Reason is required</div>':''}
+    <label class="chk"><input type="checkbox" id="nt" ${plan.notify?'checked':''}> <span>Email new owners and moved users about their changes</span></label>
+    ${self?'<div class="note err">You will be signed out when you confirm. Your access ends immediately.</div>':''}</div>
+   <div class="box prev"><h5>How a Moved Record Will Look</h5><p>Candidate detail strip, after confirm</p>
+    <dl><dt>Candidate</dt><dd>${esc(its[0]?its[0].cand:'–')}</dd><dt>Added By</dt><dd>${esc(u.name)} <span style="color:var(--ter)">(Deactivated)</span></dd>
+    <dt>Assignee</dt><dd><b>${its[0]?esc(U(its[0].pick).name):'–'}</b></dd><dt>Reassigned</dt><dd>${today()} by ${esc(U(me).name)}</dd></dl>
+    <div class="note info">The audit trail gets new entries. Nothing already logged is edited or removed.</div></div></div>`;
+ }
+}
+function today(){const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear()}
+function now(){const d=new Date();let h=d.getHours(),ap=h>=12?'PM':'AM';h=h%12||12;return today()+' '+String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap}
+
+function commit(){
+ const u=U(target),its=mine(),t=now(),actor=U(me).name,L=m=>log.push({t,n:1,m});
+ log.forEach(e=>e.n=false);
+ if(plan.succ){const s=U(plan.succ);L(`${actor} promoted ${s.name} from ${s.role} to Super Admin and transferred account ownership from ${u.name}.`);
+  s.role='Super Admin';s.perms=ALLP.slice();s.depts=ALLD.slice();s.mgr=null}
+ Object.keys(plan.mgr).forEach(k=>{if(k===plan.succ)return;const r=U(k);L(`${actor} changed ${r.name}'s manager from ${u.name} to ${U(plan.mgr[k]).name}.`);r.mgr=plan.mgr[k]});
+ its.forEach(i=>{const c=check(i,i.pick);L(`${actor} reassigned ${i.cand} (${i.order}) from ${u.name} to ${U(i.pick).name}.`+(c.k==='esc'?` "${ST[i.st].a}" escalated to ${U(escTo(i.pick,ST[i.st].need)).name}.`:''));i.owner=i.pick});
+ L(`${actor} set ${U(plan.newOwner).name} as default owner for new candidates previously routed to ${u.name}.`);
+ L(`${actor} deactivated ${u.name}. Reason: ${plan.reason.trim()}. ${u.done} completed screenings kept with ${u.name}.`);
+ u.active=false;
+ const wasSelf=target===me,succ=plan.succ;
+ if(wasSelf)me=succ||users.find(x=>x.active&&x.role==='Super Admin').id;
+ close();renderUsers();renderLog();
+ const ts=$('toast');ts.innerHTML=`<b>Done!</b><br>${esc(u.name)} deactivated. ${its.length} candidates reassigned.`+(wasSelf?`<br>Demo: now signed in as ${esc(U(me).name)}.`:'');ts.hidden=false;setTimeout(()=>ts.hidden=true,5000);
+}
+
+document.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){col.has(c.dataset.c)?col.delete(c.dataset.c):col.add(c.dataset.c);renderUsers();return}
+ const b=e.target.closest('[data-d]');if(b)open(b.dataset.d)});
+const FL={mgr:'manager',backup:'"Takes Over Work" user',newTo:'"New Candidates Go To" user'};
+$('ub').addEventListener('change',e=>{const s=e.target;if(!s.dataset.f)return;const u=U(s.dataset.u),f=s.dataset.f,v=s.value;
+ if(f==='mgr'&&!v)return;u[f]=v;log.forEach(x=>x.n=false);
+ log.push({t:now(),n:1,m:`${U(me).name} set ${u.name}'s ${FL[f]} to ${v?U(v).name:(f==='backup'?'Auto (manager)':'Same person')}.`});
+ renderUsers();renderLog();const ts=$('toast');ts.innerHTML='<b>Saved.</b>';ts.hidden=false;setTimeout(()=>ts.hidden=true,2000)});
+$('q').addEventListener('input',renderUsers);
+$('body').addEventListener('change',e=>{const v=e.target.value;
+ if(e.target.id==='succ'){if(plan.succ)delete plan.mgr[plan.succ];plan.succ=v;if(v)plan.mgr[v]=null;initReports()}
+ else if(e.target.dataset.m){plan.mgr[e.target.dataset.m]=v}
+ else if(e.target.id==='all'){mine().forEach(i=>i.pick=v);if(!plan.newOwner)plan.newOwner=v}
+ else if(e.target.id==='nw'){plan.newOwner=v}
+ else if(e.target.dataset.r){mine()[+e.target.dataset.r].pick=v}
+ else if(e.target.id==='nt'){plan.notify=e.target.checked;return}
+ else return;
+ draw();
+});
+$('body').addEventListener('input',e=>{if(e.target.id==='rs')plan.reason=e.target.value});
+$('next').addEventListener('click',()=>{
+ if(step===0)initReports();
+ if(step<3){step++;draw();return}
+ if(!plan.reason.trim()){showErr=true;draw();return}
+ commit();
+});
+$('back').addEventListener('click',()=>{if(step){step--;draw()}else close()});
+$('xBtn').addEventListener('click',close);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)close()});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{
+ const v=b.dataset.t;$('vu').hidden=v!=='u';$('vl').hidden=v!=='l';
+ document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b))}));
+renderUsers();renderLog();
+}
+</script>
+</body>
+</html>
