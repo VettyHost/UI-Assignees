@@ -86,7 +86,7 @@ tr.off td{color:var(--ter);background:#FBFBFC}
 </style>
       <div class="gw"><table><thead><tr>
         <th><input type="checkbox" class="cb" aria-label="Select all"><span class="ic">i</span></th>
-        <th>Sr No</th><th>User</th><th>Job Role</th><th>Reports To</th><th>Takes Over Work</th><th>New Candidates Go To</th><th title="Email when a screening finishes, whatever the result">Completion Alerts</th>
+        <th>Sr No</th><th>User</th><th>Job Role</th><th>Reports To</th>
         <th>Allowed Actions</th><th>Locations</th><th>Departments</th><th>Allowed Notifications</th><th>Email</th>
         <th title="A named set of Allowed Actions">Role (Permissions)</th><th>Date Added</th><th>Last Login</th><th>Log Activity</th><th>Default User</th><th>Status</th><th>Delete</th>
       </tr></thead><tbody id="ub"></tbody></table></div>
@@ -196,6 +196,25 @@ select.ai.ph,button.ai.ph{color:#9EA8B9}
   <div class="anf"><button class="ansend" id="nusave" disabled>Send Invitation</button></div>
 </div></div>
 <datalist id="jobnames"></datalist>
+<style>
+.dlc{padding:24px 22px 20px}
+.dlc .who{font-size:11px;color:#7C879B;margin:0 0 14px}.dlc .who b{color:#111620}
+.dck{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;line-height:1.5;color:#111620;cursor:pointer}
+.dck input{width:13px;height:13px;margin:2px 0 0;accent-color:#1F6EFE;flex:none}
+.dln{font-size:11px;line-height:1.65;color:#111620;margin:16px 0 0}
+.dln a{color:#1F6EFE}
+.dinfo{font-size:10.5px;line-height:1.5;color:#4A4F5A;margin-top:8px;background:#F3F5FA;border-radius:3px;padding:8px 10px}
+.dinfo div+div{margin-top:4px}
+.dblk{font-size:11px;line-height:1.55;color:#111620;background:#FFF1F5;border:1px solid #FA5B80;border-radius:3px;padding:9px 10px;margin-top:12px}
+.dlf{display:flex;justify-content:space-between;margin-top:22px}
+.dcan,.ddel{height:28px;padding:0 18px;border-radius:14px;border:0;font-size:11px;cursor:pointer}
+.dcan{background:#EFF1F5;color:#7C879B}.ddel{background:#FA5B80;color:#fff;font-weight:600}
+.ddel:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<div id="dlv" class="ov" hidden><div class="anu dlc" role="dialog" aria-modal="true" aria-label="Delete user">
+  <div id="dlb"></div>
+  <div class="dlf"><button class="dcan" data-x>Cancel</button><button class="ddel" id="dlgo" disabled>Delete User</button></div>
+</div></div>
 <div id="jrv" class="ov" hidden><div class="mod" style="width:min(720px,100%)" role="dialog" aria-modal="true" aria-labelledby="jrt">
   <div class="mh"><h2 id="jrt">Job Roles</h2><button class="x" data-x aria-label="Close">&times;</button></div>
   <p style="color:var(--mut);margin:4px 0 12px">Job titles at this client and which title each one reports into. They decide who a user can report to. They don't grant any permissions.</p>
@@ -346,12 +365,11 @@ function renderUsers(){
   return `<tr class="${u.active?'':'off'}"><td><input type="checkbox" class="cb" aria-label="Select ${esc(u.name)}"></td><td>${u.sr}</td>
   <td><div class="tn" style="padding-left:${d*14}px">${d?'<span class="elb"></span>':''}<button class="car ${kids?'':'none'}" data-c="${u.id}" aria-label="Show or hide team">${col.has(u.id)?'&#9654;':'&#9660;'}</button>${esc(u.name)}</div></td>
   <td>${u.active?`<select class="cs" data-f="job" data-u="${u.id}" aria-label="Job Role for ${esc(u.name)}">${jobOrder().map(([j,dd])=>`<option value="${j.id}" ${u.job===j.id?'selected':''}>${'\u00a0\u00a0'.repeat(dd)}${esc(j.name)}</option>`).join('')}</select>`:esc(J(u.job).name)}</td>
-  <td>${rep}</td><td>${bk}</td><td>${nw}</td>
-  <td>${u.active?`<select class="cs" style="width:118px" data-f="alert" data-u="${u.id}" aria-label="Completion Alerts for ${esc(u.name)}">${Object.keys(AL).map(k=>`<option value="${k}" ${u.alert===k?'selected':''}>${AL[k]}</option>`).join('')}</select><span class="why"><button class="lnk2" style="font-size:9px" data-pv="${u.id}">Preview email</button>${u.alert==='mgr'?' · CC '+esc(u.mgr&&U(u.mgr).active?nm(u.mgr):'no manager'):''}</span>`:'–'}</td>
+  <td>${rep}</td>
   <td class="ell" title="${esc(u.acts.join(', '))}">${u.acts.length?esc(u.acts.join(', ')):'View only'}</td><td class="ell">${esc(u.locs)}</td><td class="ell">${esc(u.depts.join(', '))}</td><td class="ell">${esc(u.notif)}</td><td class="ell">${esc(u.email)}</td>
   <td>${esc(u.role)}</td><td>${esc(u.added)}</td><td>${esc(u.last)}</td><td><button class="logs" data-l="${u.id}">Logs</button></td>
   <td>${u.active?`<select class="cs" style="width:52px" data-f="def" data-u="${u.id}" aria-label="Default User for ${esc(u.name)}"><option value="0" ${u.def?'':'selected'}>No</option><option value="1" ${u.def?'selected':''}>Yes</option></select>`:(u.def?'Yes':'No')}</td>
-  <td><span class="st ${u.active?'s-a':'s-d'}">${u.active?'Active':'Deactivated'}</span></td>
+  <td><span class="st ${u.active?'s-a':'s-d'}">${u.active?'Active':u.deleted?'Deleted':'Deactivated'}</span></td>
   <td><button class="del" data-d="${u.id}" ${u.active?'':'disabled'} title="Deactivate and hand over" aria-label="Deactivate ${esc(u.name)}"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`}).join('');
  $('pg').textContent=`1 to ${rows.length} of ${rows.length}`;
 }
@@ -425,10 +443,10 @@ function commit(){
  Object.keys(plan.mgr).forEach(k=>{const r=U(k);L(`${ACTOR} changed ${r.name}'s manager from ${r.mgr?nm(r.mgr):'no one'} to ${plan.mgr[k]?nm(plan.mgr[k]):'no one yet (vacant)'}.`,k);r.mgr=plan.mgr[k]||null});
  its.forEach(i=>{const c=check(i,i.pick);L(`${ACTOR} reassigned ${i.cand} (${i.order}) from ${u.name} to ${nm(i.pick)}.`+(c.k==='esc'?` "${ST[i.st].need}" escalated to ${c.to==='support'?'Vetty Support':nm(c.to)}.`:''),i.pick);i.owner=i.pick});
  L(`${ACTOR} set ${nm(plan.newOwner)} to receive new candidates previously routed to ${u.name}.`,plan.newOwner);
- L(`${ACTOR} deactivated ${u.name}. Reason: ${plan.reason.trim()}. ${u.done} completed screenings kept with ${u.name}.`,u.id);
+ L(`${ACTOR} ${plan.del?'deleted':'deactivated'} ${u.name}. Reason: ${plan.reason.trim()}. ${u.done} completed screenings kept with ${u.name}.`,u.id);
  users.forEach(x=>{if(x.backup===u.id)x.backup='';if(x.newTo===u.id)x.newTo=''});
- u.active=false;u.def=false;
- close();renderUsers();toast(`<b>Done!</b><br>${esc(u.name)} deactivated. ${its.length} candidates reassigned.`);
+ u.active=false;u.def=false;if(plan.del)u.deleted=true;const delTo=plan.del?nm(plan.owner):'';
+ $('dlv').hidden=true;close();renderUsers();toast(delTo?`<b>Done!</b><br>${esc(u.name)} deleted. ${its.length} candidates reassigned to ${esc(delTo)}.`:`<b>Done!</b><br>${esc(u.name)} deactivated. ${its.length} candidates reassigned.`);
 }
 function toast(h){const ts=$('toast');ts.innerHTML=h;ts.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>ts.hidden=true,3500)}
 function showLogs(id){const u=U(id);$('lt').textContent='Log Activity – '+u.name;
@@ -531,13 +549,46 @@ $('jrb').addEventListener('click',e=>{const b=e.target.closest('[data-jd]');if(!
  log.push({t:stamp(),u:'',m:`${ACTOR} deleted Job Role "${j.name}".`});drawJR();renderUsers()});
 $('nub').addEventListener('click',e=>{if(e.target.closest('[data-jr]'))openJR()});
 
+/* ===== delete user popup ===== */
+let dl=null;
+function openDel(id){target=id;dl={ok:false,to:''};plan=null;$('dlv').hidden=false;drawDel();const c=$('dlok');if(c)c.focus()}
+function delPlan(){
+ const mg=nearestMgr(target);
+ plan={mgr:{},owner:dl.to,why:'chosen when the user was deleted',newOwner:dl.to,newWhy:'same person who takes over the work',reason:'Deleted from Manage Users',auto:false,del:true};
+ reportsOf(target).forEach(r=>{plan.mgr[r.id]=mg||''});
+ mine().forEach(i=>i.pick=deptHome(i,dl.to));
+}
+function drawDel(){
+ const u=U(target),its=mine(),reps=reportsOf(target),mg=nearestMgr(target);
+ const who=`<p class="who"><b>${esc(u.name)}</b> · ${esc(J(u.job).name)} · ${esc(u.email)}</p>`;
+ const note=`<p class="dln">**Note: If you are trying to help the user get access to their account, try the "Forgot Password" option in the client portal – <a href="https://client.vetty.co" target="_blank" rel="noopener">client.vetty.co</a>. Deleting this user will remove their access from the Vetty system. This user will not be able to be re-added without a ticket into <a href="mailto:support@vetty.co">support@vetty.co</a></p>`;
+ if(u.def){$('dlb').innerHTML=who+`<div class="dblk"><b>${esc(u.name)} is the Default User.</b> Set another user as Default User before deleting them.</div>`+note;$('dlgo').disabled=true;return}
+ const others=users.filter(a=>live(a.id));
+ let info='';
+ if(dl.to){delPlan();const L=[],to=nm(dl.to);
+  const mine_=its.filter(i=>i.pick===dl.to).length;L.push(its.length?`${mine_} of ${its.length} open candidates move to ${esc(to)}.`:`${esc(u.name)} has no open candidates today. New candidates sent to them will go to ${esc(to)}.`);
+  const away={};its.filter(i=>i.pick!==dl.to).forEach(i=>{(away[i.pick]=away[i.pick]||[]).push(i)});
+  Object.keys(away).forEach(k=>L.push(`${away[k].length} go to ${esc(nm(k))} instead: ${esc(to)} has no access to ${esc(away[k][0].dept)}.`));
+  const ex={};its.forEach(i=>{const c=check(i,i.pick);if(c.k==='esc'){const kk=ST[i.st].need+'|'+c.to;ex[kk]=(ex[kk]||0)+1}});
+  Object.keys(ex).forEach(k=>{const[a,t]=k.split('|');L.push(`${ex[k]} ${esc(a)} step${ex[k]>1?'s':''} go${ex[k]>1?'':'es'} to ${t==='support'?'Vetty Support':esc(nm(t))}: ${esc(to)} doesn't have ${esc(a)}.`)});
+  if(reps.length)L.push(`${esc(reps.map(r=>r.name).join(', '))} will report to ${mg?esc(nm(mg)):'no one until a new manager is added'}.`);
+  info=`<div class="dinfo">${L.map(x=>`<div>${x}</div>`).join('')}</div>`}
+ $('dlb').innerHTML=`<label class="dck"><input type="checkbox" id="dlok" ${dl.ok?'checked':''}>Are you sure you want to delete this user?</label>
+  <div class="af" style="margin:16px 0 0"><label class="al" for="dlto">Reassign Candidates To</label>
+   <select class="ai${dl.to?'':' ph'}" id="dlto"><option value="">Select User</option>${others.map(a=>`<option value="${a.id}" ${dl.to===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+   <div class="ahint">Pick another user to complete ${esc(u.name)}'s tasks in the future.</div></div>`+note;
+ $('dlgo').disabled=!(dl.ok&&dl.to);
+}
+$('dlb').addEventListener('change',e=>{if(e.target.id==='dlok'){dl.ok=e.target.checked;$('dlgo').disabled=!(dl.ok&&dl.to)}else if(e.target.id==='dlto'){dl.to=e.target.value;drawDel();$('dlto').focus()}});
+$('dlgo').addEventListener('click',()=>{if(!(dl&&dl.ok&&dl.to))return;delPlan();commit()});
+
 /* ===== events ===== */
 document.addEventListener('click',e=>{
  const c=e.target.closest('[data-c]');if(c){col.has(c.dataset.c)?col.delete(c.dataset.c):col.add(c.dataset.c);renderUsers();return}
- const d=e.target.closest('[data-d]');if(d&&!d.disabled){open(d.dataset.d);return}
+ const d=e.target.closest('[data-d]');if(d&&!d.disabled){openDel(d.dataset.d);return}
  const l=e.target.closest('[data-l]');if(l){showLogs(l.dataset.l);return}
  const pv=e.target.closest('[data-pv]');if(pv){preview(pv.dataset.pv);return}
- if(e.target.closest('[data-x]')){const m=e.target.closest('.ov');if(m&&m.id==='ov')close();else if(m)m.hidden=true}
+ if(e.target.closest('[data-x]')){const m=e.target.closest('.ov');if(m&&m.id==='ov')close();else if(m){m.hidden=true;if(m.id==='dlv'){target=null;plan=null}}}
 });
 const FL={alert:'Completion Alerts',job:'Job Role',mgr:'Reports To',backup:'Takes Over Work',newTo:'New Candidates Go To',def:'Default User'};
 $('ub').addEventListener('change',e=>{const s=e.target;if(!s.dataset.f)return;const u=U(s.dataset.u),f=s.dataset.f,v=s.value;
@@ -557,7 +608,7 @@ $('body').addEventListener('change',e=>{const v=e.target.value;
 $('body').addEventListener('input',e=>{if(e.target.id==='rs')plan.reason=e.target.value});
 $('next').addEventListener('click',()=>{if(step<3){step++;draw();return}if(!plan.reason.trim()){showErr=true;draw();return}commit()});
 $('back').addEventListener('click',()=>{if(step){step--;draw()}else close()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['epv','jrv','nuv','lv']){if(!$(id).hidden){$(id).hidden=true;return}}if(!$('ov').hidden)close()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['epv','jrv','nuv','lv','dlv']){if(!$(id).hidden){$(id).hidden=true;if(id==='dlv'){target=null;plan=null}return}}if(!$('ov').hidden)close()});
 fillRoles();renderUsers();
 }
 </script>
