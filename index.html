@@ -88,7 +88,7 @@ tr.off td{color:var(--ter);background:#FBFBFC}
         <th><input type="checkbox" class="cb" aria-label="Select all"><span class="ic">i</span></th>
         <th>Sr No</th><th>User</th><th>Job Role</th><th>Reports To</th>
         <th>Allowed Actions</th><th>Locations</th><th>Departments</th><th>Allowed Notifications</th><th>Email</th>
-        <th title="A named set of Allowed Actions">Role (Permissions)</th><th>Date Added</th><th>Last Login</th><th>Log Activity</th><th>Default User</th><th>Status</th><th>Delete</th>
+        <th title="A named set of Allowed Actions">Role (Permissions)</th><th>Date Added</th><th>Last Login</th><th>Log Activity</th><th>Default User</th><th>Delete</th>
       </tr></thead><tbody id="ub"></tbody></table></div>
       <div class="pager"><span id="pg"></span><button aria-label="Previous">&lt;</button><button aria-label="Next">&gt;</button></div>
     </div>
@@ -196,6 +196,17 @@ select.ai.ph,button.ai.ph{color:#9EA8B9}
   <div class="anf"><button class="ansend" id="nusave" disabled>Send Invitation</button></div>
 </div></div>
 <datalist id="jobnames"></datalist>
+<style>
+.nmb{background:none;border:0;padding:0;font-size:10px;color:var(--ink);cursor:pointer;text-align:left}
+tr.off .nmb{color:var(--ter)}
+.nmb:hover,.nmb[aria-expanded="true"]{color:var(--blue);text-decoration:underline}
+.upop{position:fixed;z-index:1040;width:220px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(17,22,32,.14);padding:10px 12px}
+.upop::before{content:"";position:absolute;left:18px;top:-6px;width:10px;height:10px;background:#fff;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.upop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:11px}
+.upop dt{color:var(--mut)}.upop dd{margin:0;color:var(--ink);font-weight:600}
+.upop dd small{display:block;font-weight:400;color:var(--mut)}
+</style>
+<div id="upop" class="upop" role="dialog" aria-label="User details" hidden></div>
 <style>
 .dlc{padding:24px 22px 20px}
 .dlc .who{font-size:11px;color:#7C879B;margin:0 0 14px}.dlc .who b{color:#111620}
@@ -340,10 +351,7 @@ const mine=()=>items.filter(i=>i.owner===target);
 
 /* ===== grid ===== */
 function ordered(q,r){
- const out=[],kids=id=>users.filter(u=>u.mgr===id).sort((a,b)=>b.active-a.active||a.sr-b.sr);
- const walk=(u,d)=>{out.push([u,d]);if(!col.has(u.id))kids(u.id).forEach(k=>walk(k,d+1))};
- users.filter(u=>!u.mgr).sort((a,b)=>b.active-a.active).forEach(u=>walk(u,0));
- return (q||r)?out.filter(([u])=>(!q||(u.name+u.email).toLowerCase().includes(q))&&(!r||u.role===r)).map(([u])=>[u,0]):out;
+ return users.slice().sort((a,b)=>a.sr-b.sr).filter(u=>(!q||(u.name+u.email).toLowerCase().includes(q))&&(!r||u.role===r)).map(u=>[u,0]);
 }
 const under=(c,id)=>{let p=c,g=0;while(p&&g++<30){if(p===id)return true;p=U(p).mgr}return false};
 function sel(u,f,first,excl){
@@ -352,25 +360,13 @@ function sel(u,f,first,excl){
 }
 function renderUsers(){
  const q=$('q').value.toLowerCase(),r=$('fr').value,rows=ordered(q,r);
- $('ub').innerHTML=rows.map(([u,d])=>{
-  const kids=users.some(k=>k.mgr===u.id);
-  let rep='–',bk='–',nw='–';
-  if(u.active){
-   if(isTopJob(u.job))rep='<span style="color:var(--ter)">– (top job role)</span>';
-   else{const bad=!okMgr(u,u.mgr);rep=sel(u,'mgr','Select manager*',c=>!okMgr(u,c)).replace('class="cs"','class="cs'+(bad?' need':'')+'"')+(bad?`<span class="why r">No manager – needs ${esc(J(J(u.job).parent).name)} or above</span>`:'')}
-   const t0=target,p0=plan;target=u.id;plan=null;const o=resolveOwner(u.id);target=t0;plan=p0;
-   bk=sel(u,'backup','Auto')+`<span class="why ${o.id?'':'r'}" title="${esc(o.why)}">${o.id?'→ '+esc(nm(o.id))+' ('+esc(o.s)+')':'&#9888; No one – Vetty Support picks'}</span>`;
-   nw=sel(u,'newTo','Same person');
-  }
-  return `<tr class="${u.active?'':'off'}"><td><input type="checkbox" class="cb" aria-label="Select ${esc(u.name)}"></td><td>${u.sr}</td>
-  <td><div class="tn" style="padding-left:${d*14}px">${d?'<span class="elb"></span>':''}<button class="car ${kids?'':'none'}" data-c="${u.id}" aria-label="Show or hide team">${col.has(u.id)?'&#9654;':'&#9660;'}</button>${esc(u.name)}</div></td>
-  <td>${u.active?`<select class="cs" data-f="job" data-u="${u.id}" aria-label="Job Role for ${esc(u.name)}">${jobOrder().map(([j,dd])=>`<option value="${j.id}" ${u.job===j.id?'selected':''}>${'\u00a0\u00a0'.repeat(dd)}${esc(j.name)}</option>`).join('')}</select>`:esc(J(u.job).name)}</td>
-  <td>${rep}</td>
+ if(popId)hidePop();
+ $('ub').innerHTML=rows.map(([u])=>`<tr class="${u.active?'':'off'}"><td><input type="checkbox" class="cb" aria-label="Select ${esc(u.name)}"></td><td>${u.sr}</td>
+  <td><button class="nmb" data-pop="${u.id}" aria-expanded="${popId===u.id}">${esc(u.name)}</button></td><td>${esc(J(u.job).name)}</td><td>${u.mgr&&U(u.mgr)?esc(nm(u.mgr)):'–'}</td>
   <td class="ell" title="${esc(u.acts.join(', '))}">${u.acts.length?esc(u.acts.join(', ')):'View only'}</td><td class="ell">${esc(u.locs)}</td><td class="ell">${esc(u.depts.join(', '))}</td><td class="ell">${esc(u.notif)}</td><td class="ell">${esc(u.email)}</td>
   <td>${esc(u.role)}</td><td>${esc(u.added)}</td><td>${esc(u.last)}</td><td><button class="logs" data-l="${u.id}">Logs</button></td>
-  <td>${u.active?`<select class="cs" style="width:52px" data-f="def" data-u="${u.id}" aria-label="Default User for ${esc(u.name)}"><option value="0" ${u.def?'':'selected'}>No</option><option value="1" ${u.def?'selected':''}>Yes</option></select>`:(u.def?'Yes':'No')}</td>
-  <td><span class="st ${u.active?'s-a':'s-d'}">${u.active?'Active':u.deleted?'Deleted':'Deactivated'}</span></td>
-  <td><button class="del" data-d="${u.id}" ${u.active?'':'disabled'} title="Deactivate and hand over" aria-label="Deactivate ${esc(u.name)}"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`}).join('');
+  <td>${u.def?'Yes':'No'}</td>
+  <td><button class="del" data-d="${u.id}" ${u.active?'':'disabled'} title="Delete user" aria-label="Delete ${esc(u.name)}"><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`).join('');
  $('pg').textContent=`1 to ${rows.length} of ${rows.length}`;
 }
 function fillRoles(){$('fr').innerHTML='<option value="">Filter by Role</option>'+[...new Set(users.map(u=>u.role))].map(r=>`<option>${esc(r)}</option>`).join('')}
@@ -548,6 +544,19 @@ $('jrb').addEventListener('change',e=>{const id=e.target.dataset.jp;if(!id)retur
 $('jrb').addEventListener('click',e=>{const b=e.target.closest('[data-jd]');if(!b||b.disabled)return;const j=J(b.dataset.jd);jobs.splice(jobs.indexOf(j),1);
  log.push({t:stamp(),u:'',m:`${ACTOR} deleted Job Role "${j.name}".`});drawJR();renderUsers()});
 $('nub').addEventListener('click',e=>{if(e.target.closest('[data-jr]'))openJR()});
+
+/* ===== name popover ===== */
+let popId='';
+function hidePop(){popId='';$('upop').hidden=true;document.querySelectorAll('.nmb[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function showPop(btn){const u=U(btn.dataset.pop),m=u.mgr&&U(u.mgr);popId=u.id;
+ $('upop').innerHTML=`<dl><dt>Job Role</dt><dd>${esc(J(u.job).name)}</dd><dt>Reports To</dt><dd>${m?esc(m.name)+`<small>${esc(J(m.job).name)}</small>`:'No one (top of tree)'}</dd></dl>`;
+ const r=btn.getBoundingClientRect(),P_=$('upop');P_.hidden=false;
+ P_.style.left=Math.min(r.left-6,innerWidth-232)+'px';P_.style.top=(r.bottom+8)+'px';btn.setAttribute('aria-expanded','true')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pop]');
+ if(b){const same=popId===b.dataset.pop;hidePop();if(!same)showPop(b);return}
+ if(popId&&!e.target.closest('#upop'))hidePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popId){hidePop();e.stopImmediatePropagation()}},true);
+addEventListener('scroll',()=>{if(popId)hidePop()},true);addEventListener('resize',()=>{if(popId)hidePop()});
 
 /* ===== delete user popup ===== */
 let dl=null;
